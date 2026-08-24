@@ -1,0 +1,2254 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>就活企業管理ツール</title>
+<style>
+  :root{
+    --bg:#F5F6F8;
+    --surface:#FFFFFF;
+    --surface-alt:#FAFBFD;
+    --border:#E3E6EC;
+    --border-strong:#CBD1DC;
+    --text:#1B2430;
+    --text-muted:#6B7280;
+    --text-faint:#9AA1AC;
+    --accent:#2C4A7C;
+    --accent-hover:#1F3860;
+    --accent-soft:#E8EEF6;
+    --danger:#C0392B;
+    --danger-soft:#FBEAE8;
+    --warn:#B4700A;
+    --warn-soft:#FFF4E2;
+    --radius-sm:6px;
+    --radius-md:10px;
+    --radius-lg:14px;
+    --shadow-md:0 10px 30px rgba(27,36,48,0.14);
+    --font-ui:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic Medium","Yu Gothic","Meiryo",sans-serif;
+    --font-mono:"SF Mono","Consolas","Menlo","Courier New",monospace;
+  }
+  *{ box-sizing:border-box; }
+  .visually-hidden{
+    position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+    overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+  }
+  .field-note{
+    display:block; margin-top:4px; font-size:11px; font-weight:400;
+    color:var(--warn); line-height:1.4;
+  }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-ui);
+    font-size:14.5px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  button, input, select, textarea{ font-family:inherit; font-size:inherit; color:inherit; }
+  a{ color:var(--accent); }
+  .muted{ color:var(--text-faint); }
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:30;
+    background:var(--surface);
+    border-bottom:1px solid var(--border);
+    padding:14px 22px;
+    display:flex; align-items:center; justify-content:space-between; gap:14px;
+    flex-wrap:wrap;
+  }
+  .brand{ display:flex; align-items:baseline; gap:8px; }
+  .brand-mark{ font-weight:800; font-size:19px; letter-spacing:.01em; }
+  .brand-sub{ font-size:10.5px; color:var(--text-faint); letter-spacing:.09em; text-transform:uppercase; }
+  .topbar-actions{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; position:relative; }
+
+  .btn{
+    padding:8px 14px; border-radius:var(--radius-sm);
+    border:1px solid var(--border-strong); background:var(--surface); color:var(--text);
+    font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:6px;
+    transition:background .15s, border-color .15s, color .15s, transform .05s;
+    white-space:nowrap;
+  }
+  .btn:hover{ border-color:var(--accent); color:var(--accent); }
+  .btn:active{ transform:translateY(1px); }
+  .btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+  .btn-primary{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn-primary:hover{ background:var(--accent-hover); border-color:var(--accent-hover); color:#fff; }
+  .btn-ghost{ background:transparent; }
+  .btn-sm{ padding:5px 10px; font-size:12.5px; }
+  .btn-block{ width:100%; justify-content:center; }
+
+  .dropdown{ position:relative; }
+  .dropdown-menu{
+    position:absolute; right:0; top:calc(100% + 6px);
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md);
+    box-shadow:var(--shadow-md); padding:6px; min-width:220px; z-index:40;
+    display:flex; flex-direction:column; gap:2px;
+  }
+  .dropdown-menu[hidden]{ display:none; }
+  .dropdown-menu button{
+    text-align:left; padding:9px 10px; border:none; background:none; border-radius:var(--radius-sm);
+    cursor:pointer; font-size:13px; color:var(--text);
+  }
+  .dropdown-menu button:hover{ background:var(--accent-soft); color:var(--accent); }
+  .dropdown-menu hr{ border:none; border-top:1px solid var(--border); margin:4px 2px; }
+  .dropdown-menu button:disabled{ opacity:.45; cursor:not-allowed; }
+  .dropdown-menu button:disabled:hover{ background:none; color:var(--text); }
+  .dropdown-menu button.menu-primary{ color:var(--accent); font-weight:800; }
+  .dropdown-menu button.menu-primary:hover{ background:var(--accent-soft); }
+  .topbar-status-btn{ margin-left:auto; }
+
+  /* ---------- Layout ---------- */
+  .app{ max-width:1400px; margin:0 auto; padding:20px 22px 60px; }
+
+  .panel{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
+    padding:16px 18px; margin-bottom:16px;
+  }
+
+  /* ---------- Summary ---------- */
+  .summary-top{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10px; flex-wrap:wrap; gap:6px;}
+  .summary-title{ font-size:12px; font-weight:700; color:var(--text-muted); letter-spacing:.06em; }
+  .summary-total{ font-size:12.5px; color:var(--text-muted); }
+  .summary-total b{ color:var(--text); font-size:15px; }
+  .summary-bar{
+    display:flex; height:14px; border-radius:7px; overflow:hidden; background:var(--border);
+  }
+  .summary-bar-empty{ display:flex; align-items:center; justify-content:center; width:100%; font-size:11.5px; color:var(--text-faint); }
+  .summary-bar-segment{
+    flex-grow:var(--count); min-width:4px; cursor:pointer; transition:opacity .15s, flex-grow .3s ease;
+  }
+  .summary-bar-segment:hover{ opacity:.8; }
+  .summary-chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .chip{
+    display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:999px;
+    background:var(--surface-alt); border:1px solid var(--border); font-size:12.5px; cursor:pointer;
+    transition:border-color .15s, background .15s; color:var(--text);
+  }
+  .chip .dot{ width:8px; height:8px; border-radius:50%; flex:none; }
+  .chip:hover{ border-color:var(--border-strong); }
+  .chip.active{ border-color:var(--accent); background:var(--accent-soft); color:var(--accent); font-weight:700; }
+  .chip.zero{ opacity:.55; }
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{
+    display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+  }
+  .search-box{ flex:1 1 240px; min-width:200px; }
+  .search-box input{
+    width:100%; padding:9px 12px; border:1px solid var(--border-strong); border-radius:var(--radius-sm);
+    background:var(--surface-alt);
+  }
+  .search-box input:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible{
+    outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent);
+  }
+  .filter-group{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .filter-group select{
+    padding:8px 10px; border:1px solid var(--border-strong); border-radius:var(--radius-sm); background:var(--surface);
+  }
+  .checkbox-inline{ display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--text-muted); cursor:pointer; white-space:nowrap; }
+  .days-input{
+    width:48px; padding:5px 6px; border:1px solid var(--border-strong); border-radius:var(--radius-sm);
+    text-align:center; background:var(--surface);
+  }
+  .result-count{ font-size:12.5px; color:var(--text-muted); margin-left:auto; white-space:nowrap; }
+
+  .view-toggle{ display:flex; gap:3px; background:var(--surface-alt); padding:3px; border-radius:999px; border:1px solid var(--border); }
+  .view-toggle-btn{
+    border:none; background:none; padding:7px 13px; border-radius:999px; cursor:pointer;
+    font-size:12.5px; font-weight:700; color:var(--text-muted);
+  }
+  .view-toggle-btn.active{ background:var(--accent); color:#fff; }
+
+  /* ---------- Table ---------- */
+  .table-wrap{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg);
+    overflow:auto; max-height:66vh; position:relative;
+  }
+  table{ border-collapse:collapse; width:100%; min-width:1180px; }
+  thead th{
+    position:sticky; top:0; z-index:5; background:var(--surface-alt);
+    text-align:left; padding:11px 12px; font-size:12.5px; font-weight:700; color:var(--text-muted);
+    border-bottom:1px solid var(--border-strong); white-space:nowrap; user-select:none;
+    box-shadow:0 1px 0 var(--border-strong);
+  }
+  thead th[data-sort]{ cursor:pointer; }
+  thead th[data-sort]:hover{ color:var(--accent); }
+  .sort-arrow{ font-size:10px; margin-left:3px; color:var(--accent); }
+  tbody td{
+    padding:10px 12px; border-bottom:1px solid var(--border); font-size:13.5px; vertical-align:middle;
+  }
+  tbody tr:hover{ background:var(--surface-alt); }
+  tbody tr:last-child td{ border-bottom:none; }
+  .cell-name{ font-weight:700; }
+  .cell-mono{ font-family:var(--font-mono); font-size:12.5px; }
+  .cell-memo{ max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text-muted); }
+  .cell-deadline{ white-space:nowrap; font-size:12.5px; }
+  .deadline-soon{ color:var(--warn); font-weight:700; }
+  .deadline-overdue{ color:var(--danger); font-weight:700; }
+  .cell-actions{ white-space:nowrap; }
+
+  .status-cell{ display:flex; align-items:center; gap:9px; }
+  .status-dot{
+    width:16px; height:16px; border-radius:50%; flex:none;
+    box-shadow:0 0 0 3px #fff, 0 0 0 4px var(--border);
+  }
+  .status-select{
+    padding:7px 11px; border:2px solid var(--border-strong); border-radius:999px;
+    background:var(--surface); max-width:150px; font-weight:700; font-size:13px;
+    transition:border-color .15s;
+  }
+
+  .pw-toggle{
+    display:inline-flex; align-items:center; gap:6px; border:none; background:none; cursor:pointer;
+    padding:4px 6px; border-radius:var(--radius-sm); color:var(--text);
+  }
+  .pw-toggle:hover{ background:var(--surface-alt); }
+  .pw-icon{ font-size:12px; }
+
+  .icon-btn{
+    border:1px solid var(--border-strong); background:var(--surface); border-radius:var(--radius-sm);
+    width:30px; height:30px; cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
+    margin-right:5px; transition:border-color .15s, color .15s;
+  }
+  .icon-btn:hover{ border-color:var(--accent); color:var(--accent); }
+  .icon-btn.delete-btn:hover{ border-color:var(--danger); color:var(--danger); }
+
+  .empty-state{ padding:60px 20px; text-align:center; color:var(--text-muted); }
+  .empty-state h3{ margin:0 0 6px; color:var(--text); }
+  .empty-state p{ margin:0 0 16px; font-size:13.5px; }
+
+  .footnote{ font-size:11.5px; color:var(--text-faint); text-align:center; margin-top:16px; line-height:1.7; }
+
+  /* ---------- Modal ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(20,26,34,.45); z-index:100;
+    display:flex; align-items:flex-start; justify-content:center; padding:5vh 16px;
+    overflow-y:auto;
+  }
+  .modal-overlay[hidden]{ display:none; }
+  .modal{
+    background:var(--surface); border-radius:var(--radius-lg); box-shadow:var(--shadow-md);
+    width:100%; max-width:600px; padding:22px 24px; margin-bottom:5vh;
+  }
+  .modal-header{ display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .modal-header h2{ margin:0; font-size:17px; }
+  .modal-close{
+    border:none; background:none; font-size:16px; cursor:pointer; color:var(--text-muted);
+    width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  }
+  .modal-close:hover{ background:var(--surface-alt); color:var(--text); }
+
+  .form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px 16px; }
+  .form-grid label{ display:flex; flex-direction:column; gap:5px; font-size:12.5px; font-weight:700; color:var(--text-muted); }
+  .form-grid label.full-row{ grid-column:1 / -1; }
+  .form-grid input[type=text], .form-grid input[type=url], .form-grid input[type=date], .form-grid select, .form-grid textarea{
+    padding:9px 10px; border:1px solid var(--border-strong); border-radius:var(--radius-sm); background:var(--surface-alt);
+    font-weight:400; color:var(--text);
+  }
+  .form-grid textarea{ resize:vertical; font-family:inherit; }
+  .form-grid .checkbox-inline{ flex-direction:row; font-weight:600; color:var(--text); }
+  .mypage-fields{
+    grid-column:1/-1; display:grid; grid-template-columns:1fr 1fr; gap:14px 16px;
+    padding:14px; background:var(--surface-alt); border:1px dashed var(--border-strong); border-radius:var(--radius-md);
+  }
+  .mypage-fields[hidden]{ display:none; }
+  .field-hint{ font-size:11px; font-weight:400; color:var(--text-faint); }
+
+  .modal-actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:20px; }
+
+  /* ---------- Status settings modal ---------- */
+  .status-row{
+    display:flex; align-items:center; gap:8px; padding:8px 4px; border-bottom:1px solid var(--border);
+  }
+  .status-row input[type=color]{
+    width:30px; height:30px; border:1px solid var(--border-strong); border-radius:50%; padding:0; cursor:pointer;
+    background:none;
+  }
+  .status-row input[type=text]{
+    flex:1; padding:7px 9px; border:1px solid var(--border-strong); border-radius:var(--radius-sm); background:var(--surface-alt);
+  }
+  .status-usage{ font-size:11.5px; color:var(--text-faint); white-space:nowrap; min-width:44px; text-align:right; }
+  .status-add-row{ display:flex; gap:8px; margin-top:12px; }
+  .status-add-row input{ flex:1; padding:8px 10px; border:1px solid var(--border-strong); border-radius:var(--radius-sm); background:var(--surface-alt); }
+
+  @media (max-width:720px){
+    .form-grid, .mypage-fields{ grid-template-columns:1fr; }
+    .toolbar{ flex-direction:column; align-items:stretch; }
+    .result-count{ margin-left:0; }
+    .topbar{ padding:12px 14px; }
+    .app{ padding:14px 14px 50px; }
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{ transition:none !important; animation:none !important; }
+  }
+
+  .loading-toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background:var(--text); color:#fff; padding:11px 20px; border-radius:999px;
+    font-size:13px; font-weight:600; z-index:200; box-shadow:var(--shadow-md);
+  }
+  .loading-toast[hidden]{ display:none; }
+  .folder-sync-state{ font-size:11.5px; color:var(--text-faint); white-space:nowrap; }
+  .folder-sync-state.dirty{ color:var(--warn); font-weight:700; }
+  .folder-sync-state.saved{ color:#16814A; font-weight:700; }
+  .folder-notice{ margin:0 auto 16px; max-width:1400px; padding:10px 14px; background:var(--warn-soft); border:1px solid #E7C98F; border-radius:var(--radius-md); color:#76520A; font-size:13px; }
+  .folder-notice[hidden]{ display:none; }
+  .deadline-dashboard{ margin-bottom:14px; padding:12px 14px; background:var(--surface-alt); border:1px solid var(--border); border-radius:var(--radius-md); }
+  .deadline-dashboard-title{ font-size:12px; font-weight:800; color:var(--text-muted); margin-bottom:7px; }
+  .deadline-dashboard-list{ display:flex; flex-wrap:wrap; gap:7px; }
+  .deadline-dashboard-item{ border:1px solid var(--border-strong); background:var(--surface); border-radius:999px; padding:5px 9px; cursor:pointer; font-size:12px; }
+  .deadline-dashboard-item:hover{ border-color:var(--accent); color:var(--accent); }
+  .deadline-dashboard-empty{ font-size:12px; color:var(--text-faint); }
+  .copy-btn{ margin-left:5px; border:none; background:var(--accent-soft); color:var(--accent); border-radius:4px; cursor:pointer; padding:2px 5px; font-size:11px; }
+  .copy-btn:hover{ background:var(--accent); color:#fff; }
+  .updated-at{ display:block; margin-top:2px; font-size:10.5px; font-weight:400; color:var(--text-faint); }
+  .selection-toolbar{ display:flex; align-items:center; gap:8px; margin:0 auto 12px; max-width:1400px; padding:9px 12px; background:var(--accent-soft); border:1px solid #B9C8DE; border-radius:var(--radius-md); }
+  .selection-toolbar[hidden]{ display:none; }
+  .selection-count{ font-size:13px; font-weight:800; color:var(--accent); margin-right:auto; }
+  .confirm-list{ max-height:180px; overflow:auto; margin:12px 0; padding:10px 14px; background:var(--surface-alt); border:1px solid var(--border); border-radius:var(--radius-sm); font-size:13px; }
+  .modal-copy{ margin:0; color:var(--text-muted); }
+  .modal-copy + .modal-copy{ margin-top:10px; }
+  .conflict-summary{ margin:14px 0; padding:12px; background:var(--surface-alt); border:1px solid var(--border); border-radius:var(--radius-sm); font-size:13px; }
+
+  /* ---------- Calendar ---------- */
+  .calendar-wrap{ max-height:none; overflow:visible; }
+  .calendar-header{
+    display:flex; align-items:center; justify-content:center; gap:14px; padding:14px;
+    border-bottom:1px solid var(--border); flex-wrap:wrap;
+  }
+  .calendar-title{ font-weight:800; font-size:16px; min-width:110px; text-align:center; }
+  .calendar-weekdays{
+    display:grid; grid-template-columns:repeat(7,1fr); text-align:center; font-size:11.5px;
+    color:var(--text-muted); font-weight:700; padding:8px 4px; border-bottom:1px solid var(--border);
+  }
+  .calendar-weekdays div:first-child{ color:var(--danger); }
+  .calendar-weekdays div:last-child{ color:var(--accent); }
+  .calendar-grid{ display:grid; grid-template-columns:repeat(7,1fr); }
+  .calendar-day{
+    border-right:1px solid var(--border); border-bottom:1px solid var(--border);
+    min-height:104px; padding:6px; cursor:pointer; transition:background .15s;
+    display:flex; flex-direction:column; gap:4px; overflow:hidden;
+  }
+  .calendar-day:hover{ background:var(--surface-alt); }
+  .calendar-day.other-month{ background:var(--bg); }
+  .calendar-day.other-month .calendar-day-num{ color:var(--text-faint); }
+  .calendar-day.today{ background:var(--accent-soft); }
+  .calendar-day-num{ font-size:12px; font-weight:700; color:var(--text); }
+  .calendar-day.today .calendar-day-num{
+    color:#fff; background:var(--accent); width:20px; height:20px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .calendar-day-items{ display:flex; flex-direction:column; gap:3px; overflow:hidden; }
+  .calendar-chip{
+    font-size:10.5px; padding:2px 6px; border-radius:5px; color:#fff; font-weight:600;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .calendar-more{ font-size:10px; color:var(--text-muted); font-weight:600; }
+
+  .day-list-item{
+    display:flex; align-items:center; gap:10px; padding:10px 6px; border-bottom:1px solid var(--border);
+    cursor:pointer;
+  }
+  .day-list-item:last-child{ border-bottom:none; }
+  .day-list-item:hover{ background:var(--surface-alt); }
+  .day-list-dot{ width:12px; height:12px; border-radius:50%; flex:none; }
+  .day-list-name{ font-weight:700; flex:1; }
+  .day-list-status{ font-size:11.5px; color:var(--text-muted); white-space:nowrap; }
+
+  @media (max-width:720px){
+    .calendar-day{ min-height:72px; font-size:11px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">就活企業管理</span>
+    <span class="brand-sub">Job Hunting Tracker</span>
+  </div>
+  <div class="topbar-actions">
+    <button id="btnAdd" class="btn btn-primary">＋ 企業を登録</button>
+
+    <div class="dropdown">
+      <button id="btnAutoSaveMenu" class="btn btn-ghost" type="button" hidden>🔄 自動保存</button>
+      <div class="dropdown-menu" id="autoSaveMenu" hidden>
+        <button id="btnFolderSave" type="button" class="menu-primary" hidden>💾 フォルダに保存</button>
+        <button id="btnFolderSelect" type="button" hidden>📁 保存先フォルダを選択</button>
+        <button id="btnFolderAccess" type="button" hidden>🔓 許可して読み込む</button>
+        <button id="btnFolderUnlink" type="button" hidden>🔗 連携を解除</button>
+      </div>
+    </div>
+    <span id="folderSyncState" class="folder-sync-state" hidden></span>
+
+    <div class="dropdown">
+      <button id="btnBackup" class="btn btn-ghost">💾 手動保存（バックアップ）</button>
+      <div class="dropdown-menu" id="backupMenu" hidden>
+        <button data-action="exportJson">JSONで書き出す</button>
+        <button data-action="importJson">JSONを読み込む</button>
+        <hr>
+        <button data-action="exportCsv">CSVで書き出す（Excel互換）</button>
+        <button data-action="importCsv">CSVを読み込む（Excelから移行）</button>
+      </div>
+    </div>
+
+    <button id="btnStatusSettings" class="btn btn-ghost btn-sm topbar-status-btn" type="button">⚙ ステータス管理</button>
+  </div>
+</header>
+
+<div class="app">
+  <div class="folder-notice" id="folderNotice" hidden></div>
+
+  <section class="panel">
+    <div class="deadline-dashboard" id="deadlineDashboard"></div>
+    <div class="summary-top">
+      <span class="summary-title">ステータス別サマリー</span>
+      <span class="summary-total">登録企業数：<b id="totalCount">0</b> 社</span>
+    </div>
+    <div class="summary-bar" id="summaryBar"></div>
+    <div class="summary-chips" id="summaryChips"></div>
+  </section>
+
+  <section class="panel toolbar">
+    <div class="search-box">
+      <label for="searchInput" class="visually-hidden">企業を検索</label>
+      <input id="searchInput" type="text" placeholder="企業名・業界・業種・メモで検索">
+    </div>
+    <div class="filter-group">
+      <select id="filterIndustry"><option value="">業界：すべて</option></select>
+      <select id="filterStatus"><option value="">ステータス：すべて</option></select>
+      <label class="checkbox-inline">
+        <input type="checkbox" id="filterDeadlineSoon"> 締切
+        <input type="number" id="deadlineSoonDays" class="days-input" min="0" max="365" value="3"> 日以内のみ
+      </label>
+      <button type="button" class="btn btn-ghost btn-sm" id="btnSortDeadline">⏱ 締切が近い順に並び替え</button>
+    </div>
+    <div class="view-toggle" id="viewToggle">
+      <button type="button" class="view-toggle-btn active" data-view="list">📋 一覧</button>
+      <button type="button" class="view-toggle-btn" data-view="calendar">🗓 カレンダー</button>
+    </div>
+    <div class="result-count" id="resultCount"></div>
+  </section>
+  <div class="selection-toolbar" id="selectionToolbar" hidden>
+    <span class="selection-count" id="selectionCount"></span>
+    <button type="button" class="btn btn-sm btn-ghost" id="bulkStatusBtn">一括ステータス変更</button>
+    <button type="button" class="btn btn-sm btn-ghost" id="bulkDeleteBtn">一括削除</button>
+  </div>
+
+  <section class="table-wrap" id="listWrap">
+    <table id="companyTable">
+      <thead>
+        <tr>
+          <th><input type="checkbox" id="selectAllCompanies" aria-label="表示中の企業をすべて選択"></th>
+          <th data-sort="industry">業界<span class="sort-arrow"></span></th>
+          <th data-sort="category">業種<span class="sort-arrow"></span></th>
+          <th data-sort="name">企業名<span class="sort-arrow"></span></th>
+          <th>Myページ</th>
+          <th>ID</th>
+          <th>パスワード</th>
+          <th data-sort="status">ステータス<span class="sort-arrow"></span></th>
+          <th data-sort="deadline">締切日<span class="sort-arrow"></span></th>
+          <th>メモ</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+    <div id="emptyState" class="empty-state" hidden>
+      <h3>まだ企業が登録されていません</h3>
+      <p>「＋ 企業を登録」から追加するか、バックアップメニューから既存のExcel/CSVデータを取り込めます。</p>
+      <button class="btn btn-primary" id="emptyAddBtn">＋ 企業を登録</button>
+    </div>
+  </section>
+
+  <section class="table-wrap calendar-wrap" id="calendarWrap" hidden>
+    <div class="calendar-header">
+      <button type="button" class="btn btn-sm btn-ghost" id="calPrevBtn">← 前月</button>
+      <div class="calendar-title" id="calendarTitle"></div>
+      <button type="button" class="btn btn-sm btn-ghost" id="calTodayBtn">今月</button>
+      <button type="button" class="btn btn-sm btn-ghost" id="calNextBtn">次月 →</button>
+    </div>
+    <div class="calendar-weekdays">
+      <div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div>
+    </div>
+    <div class="calendar-grid" id="calendarGrid"></div>
+  </section>
+
+  <p class="footnote">
+    データはこの端末のブラウザ内（localStorage）にのみ保存され、外部サーバーには一切送信されません。<br>
+    ブラウザのデータを消去すると失われるため、バックアップメニューからの定期的なJSON書き出しをおすすめします。
+  </p>
+</div>
+
+<!-- ===== Modal: Day detail (calendar) ===== -->
+<div class="modal-overlay" id="dayModalOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dayModalTitle" style="max-width:460px;">
+    <div class="modal-header">
+      <h2 id="dayModalTitle">締切企業</h2>
+      <button class="modal-close" id="closeDayModal" aria-label="閉じる">✕</button>
+    </div>
+    <div id="dayModalList"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="dayModalAddBtn">＋ この日を締切に登録</button>
+      <button type="button" class="btn btn-primary" id="closeDayModalBtn">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: Company form ===== -->
+<div class="modal-overlay" id="companyModalOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="companyModalTitle">
+    <div class="modal-header">
+      <h2 id="companyModalTitle">企業を登録</h2>
+      <button class="modal-close" id="closeCompanyModal" aria-label="閉じる">✕</button>
+    </div>
+    <form id="companyForm">
+      <input type="hidden" id="companyId">
+      <div class="form-grid">
+        <label>業界
+          <select id="fIndustry" required></select>
+        </label>
+        <label id="fIndustryOtherWrap" hidden>その他の業界名
+          <input type="text" id="fIndustryOther" placeholder="業界名を入力">
+        </label>
+
+        <label>業種
+          <input type="text" id="fCategory" list="categoryList" placeholder="例：Sier、SES、DX・BPO、人材 など">
+          <datalist id="categoryList"></datalist>
+        </label>
+
+        <label>企業名
+          <input type="text" id="fName" required placeholder="企業名を入力">
+        </label>
+
+        <label>ステータス
+          <select id="fStatus"></select>
+        </label>
+
+        <label>締切日（任意）
+          <input type="date" id="fDeadline">
+        </label>
+
+        <label class="checkbox-inline full-row">
+          <input type="checkbox" id="fHasMyPage" checked> マイページあり
+        </label>
+
+        <div class="mypage-fields" id="myPageFields">
+          <label>Myページ名称
+            <input type="text" id="fMyPageName" placeholder="例：リクナビ2028マイページ">
+          </label>
+          <label>MyページURL
+            <input type="url" id="fMyPageUrl" placeholder="https://...">
+          </label>
+          <label>ID
+            <input type="text" id="fLoginId" placeholder="ログインID">
+          </label>
+          <label>パスワード
+            <input type="text" id="fPassword" placeholder="パスワード">
+            <span class="field-note">⚠ この端末のブラウザ内に平文（暗号化なし）で保存されます</span>
+          </label>
+        </div>
+
+        <label class="full-row">メモ
+          <textarea id="fMemo" rows="3" placeholder="選考状況、提出物、面接メモなど"></textarea>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelCompanyForm">キャンセル</button>
+        <button type="submit" class="btn btn-primary">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== Modal: Status settings ===== -->
+<div class="modal-overlay" id="statusModalOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="statusModalTitle" style="max-width:520px;">
+    <div class="modal-header">
+      <h2 id="statusModalTitle">ステータス設定</h2>
+      <button class="modal-close" id="closeStatusModal" aria-label="閉じる">✕</button>
+    </div>
+    <p class="field-hint" style="margin:0 0 10px;">
+      名称・色の変更、並び替え（＝サマリーバーの表示順）、追加・削除ができます。使用中のステータスを削除すると、該当企業は先頭のステータスに自動で振り分けられます。
+    </p>
+    <div id="statusList"></div>
+    <div class="status-add-row">
+      <input type="text" id="newStatusName" placeholder="新しいステータス名を入力">
+      <button class="btn btn-primary btn-sm" id="addStatusBtn">追加</button>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-primary" id="closeStatusModalBtn">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="importJsonInput" accept="application/json" hidden>
+<input type="file" id="importCsvInput" accept=".csv,text/csv" hidden>
+<div class="loading-toast" id="loadingToast" hidden>読み込み中です。しばらくお待ちください…</div>
+
+<!-- ===== Modal: Folder security acknowledgement ===== -->
+<div class="modal-overlay" id="folderWarningOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="folderWarningTitle" style="max-width:520px;">
+    <div class="modal-header"><h2 id="folderWarningTitle">保存先フォルダについて</h2></div>
+    <p class="modal-copy">このフォルダに保存するJSONには、ログインIDとパスワードが平文で含まれます。</p>
+    <p class="modal-copy">共有フォルダやクラウド同期フォルダは選ばず、ご自身だけが利用するローカルフォルダを選択してください。</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="cancelFolderSelect">キャンセル</button>
+      <button type="button" class="btn btn-primary" id="continueFolderSelect">理解して選択する</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: Folder data conflict ===== -->
+<div class="modal-overlay" id="folderConflictOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="folderConflictTitle" style="max-width:560px;">
+    <div class="modal-header"><h2 id="folderConflictTitle">保存データの確認</h2></div>
+    <p class="modal-copy" id="folderConflictMessage"></p>
+    <div class="conflict-summary" id="folderConflictSummary"></div>
+    <p class="modal-copy">どちらを使うか選択してください。選ばなかったデータは自動では上書きしません。</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="cancelFolderConflict">キャンセル</button>
+      <button type="button" class="btn btn-ghost" id="useLocalData">ブラウザの内容を使う</button>
+      <button type="button" class="btn btn-primary" id="useFolderData">フォルダの内容を使う</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: App confirmation ===== -->
+<div class="modal-overlay" id="appDialogOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="appDialogTitle" style="max-width:520px;">
+    <div class="modal-header"><h2 id="appDialogTitle"></h2></div>
+    <p class="modal-copy" id="appDialogMessage"></p>
+    <div class="confirm-list" id="appDialogList" hidden></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="appDialogCancel">キャンセル</button>
+      <button type="button" class="btn btn-ghost" id="appDialogSecondary" hidden></button>
+      <button type="button" class="btn btn-primary" id="appDialogPrimary"></button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Modal: Bulk action ===== -->
+<div class="modal-overlay" id="bulkModalOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bulkModalTitle" style="max-width:540px;">
+    <div class="modal-header"><h2 id="bulkModalTitle"></h2></div>
+    <p class="modal-copy" id="bulkModalMessage"></p>
+    <label id="bulkStatusLabel" class="field-hint" hidden>変更後のステータス<select id="bulkStatusSelect" style="display:block;width:100%;margin-top:5px;padding:8px;"></select></label>
+    <div class="confirm-list" id="bulkCompanyList"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="bulkCancelBtn">キャンセル</button>
+      <button type="button" class="btn btn-primary" id="bulkConfirmBtn"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= 定数・初期データ ================= */
+  var STORAGE_KEYS = {
+    companies: 'shukatsu_companies_v1',
+    statuses: 'shukatsu_statuses_v1'
+  };
+
+  var DEFAULT_STATUSES = [
+    { name:'エントリー済み', color:'#64748B' },
+    { name:'IS応募済み',     color:'#3B82C4' },
+    { name:'IS選考中',       color:'#E0A526' },
+    { name:'IS決定',         color:'#0EA5A5' },
+    { name:'IS参加済',       color:'#8B5CF6' },
+    { name:'1-3Day参加済',   color:'#4C5FD5' },
+    { name:'内定',           color:'#22A06B' },
+    { name:'お祈り',         color:'#9AA1AC' }
+  ];
+
+  var TERMINAL_STATUS_NAMES = ['内定', 'お祈り']; // 締切ハイライト対象外とする終端ステータス
+
+  var DEFAULT_INDUSTRIES = ['IT','小売','サービス','インフラ','メーカー','金融','商社','マスコミ・広告','官公庁・公社','コンサル'];
+  var DEFAULT_CATEGORIES = ['Sier','SES','DX・BPO','人材','コンサル','自社開発（Web/ゲーム）','広告代理店','金融（銀行・証券・保険）','公務員'];
+
+  var COLOR_PALETTE = ['#64748B','#3B82C4','#E0A526','#0EA5A5','#8B5CF6','#4C5FD5','#22A06B','#9AA1AC','#C0392B','#DB6BAF','#5C8A3A','#B4700A'];
+
+  /* ================= 状態 ================= */
+  var companies = [];
+  var statuses = [];
+  var sortState = { key:'name', dir:'asc' };
+  var filters = { search:'', industry:'', status:'', deadlineSoon:false, deadlineSoonDays:3 };
+  var revealedPasswords = {};
+  var viewMode = 'list';
+  var calendarDate = new Date(); // 表示中の月（日は1に正規化して使用）
+  var dayModalDate = null;
+  var FOLDER_FILE_NAME = '就活企業管理.json';
+  var FOLDER_DB_NAME = 'shukatsu_folder_link_v1';
+  var FOLDER_STORE_NAME = 'settings';
+  var folderHandle = null;
+  var folderBaseline = null;
+  var folderLastSavedAt = null;
+  var folderNeedsPermission = false;
+  var pendingFolderPayload = null;
+  var pendingFolderFingerprint = null;
+  var selectedCompanyIds = {};
+  var appDialogAction = null;
+  var appDialogSecondaryAction = null;
+
+  /* ================= ユーティリティ ================= */
+  function uid(){
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+  }
+  function nowISO(){ return new Date().toISOString(); }
+  function escapeHtml(str){
+    return String(str == null ? '' : str).replace(/[&<>"']/g, function(m){
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m];
+    });
+  }
+  function truncate(str, n){
+    str = str || '';
+    return str.length > n ? str.slice(0, n) + '…' : str;
+  }
+  function maskPassword(){ return '••••••'; }
+  // "YYYY-MM-DD" を必ずローカル時刻の0時として解釈する（new Date(str) はブラウザ/OSの
+  // タイムゾーン解釈によりUTC扱いになり日付がずれることがあるため統一する）
+  function parseLocalDate(dateStr){
+    if (!dateStr) return null;
+    var p = dateStr.split('-');
+    if (p.length !== 3) return null;
+    var y = parseInt(p[0], 10), m = parseInt(p[1], 10), d = parseInt(p[2], 10);
+    if (!y || !m || !d) return null;
+    return new Date(y, m - 1, d);
+  }
+  function daysUntil(dateStr){
+    var today = new Date(); today.setHours(0,0,0,0);
+    var d = parseLocalDate(dateStr);
+    if (!d) return NaN;
+    return Math.round((d - today) / 86400000);
+  }
+  function formatDateJP(dateStr){
+    if (!dateStr) return '';
+    var p = dateStr.split('-');
+    return p.length === 3 ? (p[0] + '/' + p[1] + '/' + p[2]) : dateStr;
+  }
+  function relativeUpdatedAt(value){
+    var date = new Date(value);
+    if (isNaN(date.getTime())) return '更新日時不明';
+    var today = new Date(); today.setHours(0,0,0,0);
+    var target = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    var days = Math.round((today - target) / 86400000);
+    if (days === 0) return '更新：今日';
+    if (days === 1) return '更新：1日前';
+    if (days > 1 && days < 31) return '更新：' + days + '日前';
+    return '更新：' + date.getFullYear() + '/' + (date.getMonth() + 1) + '/' + date.getDate();
+  }
+  function nextPaletteColor(index){
+    return COLOR_PALETTE[index % COLOR_PALETTE.length];
+  }
+  // statuses（ステータス定義）は編集頻度が低いのに対し、statusByName等の検索は
+  // render()のたびに企業数×ステータス数のオーダーで呼ばれるため、Mapでキャッシュする。
+  // statuses配列を書き換えたら必ず rebuildStatusMap() を呼ぶこと。
+  var statusMap = new Map();
+  var statusOrderMap = new Map();
+  function rebuildStatusMap(){
+    statusMap.clear();
+    statusOrderMap.clear();
+    statuses.forEach(function(s, i){ statusMap.set(s.name, s); statusOrderMap.set(s.name, i); });
+  }
+  function statusByName(name){
+    return statusMap.get(name) || null;
+  }
+  function statusIndex(name){
+    return statusOrderMap.has(name) ? statusOrderMap.get(name) : statuses.length;
+  }
+  function statusColor(name){
+    var s = statusByName(name);
+    return s ? s.color : '#9AA1AC';
+  }
+  // 企業数×ステータス数の総当たりを避け、1回の走査で全ステータスの件数を集計する
+  function buildStatusCounts(){
+    var counts = {};
+    for (var i = 0; i < companies.length; i++) {
+      var s = companies[i].status;
+      counts[s] = (counts[s] || 0) + 1;
+    }
+    return counts;
+  }
+  function countForStatus(name){
+    var c = 0;
+    for (var i=0;i<companies.length;i++) if (companies[i].status === name) c++;
+    return c;
+  }
+
+  /* ================= 永続化 ================= */
+  function loadData(){
+    try {
+      var rawC = localStorage.getItem(STORAGE_KEYS.companies);
+      companies = rawC ? JSON.parse(rawC) : [];
+      if (!Array.isArray(companies)) companies = [];
+    } catch(e){ companies = []; }
+
+    try {
+      var rawS = localStorage.getItem(STORAGE_KEYS.statuses);
+      statuses = rawS ? JSON.parse(rawS) : null;
+      if (!Array.isArray(statuses) || statuses.length === 0) {
+        statuses = DEFAULT_STATUSES.map(function(s){ return { name:s.name, color:s.color }; });
+      }
+    } catch(e){
+      statuses = DEFAULT_STATUSES.map(function(s){ return { name:s.name, color:s.color }; });
+    }
+  }
+  function saveCompanies(){ localStorage.setItem(STORAGE_KEYS.companies, JSON.stringify(companies)); }
+  // statuses配列を書き換えて保存するたびにMapキャッシュも必ず作り直す（呼び忘れ防止）
+  function saveStatuses(){
+    localStorage.setItem(STORAGE_KEYS.statuses, JSON.stringify(statuses));
+    rebuildStatusMap();
+  }
+
+  /* ================= フォルダ連携（File System Access API） ================= */
+  function supportsFolderAccess(){
+    return !!(window.showDirectoryPicker && window.indexedDB);
+  }
+  function payloadForStorage(){ return { companies: companies, statuses: statuses, exportedAt: nowISO() }; }
+  function dataFingerprint(payload){
+    payload = payload || { companies: companies, statuses: statuses };
+    return JSON.stringify({ companies: payload.companies || [], statuses: payload.statuses || [] });
+  }
+  function formatPayloadSummary(payload){
+    var count = Array.isArray(payload.companies) ? payload.companies.length : 0;
+    var latest = (payload.companies || []).reduce(function(result, c){
+      return c.updatedAt && (!result || c.updatedAt > result) ? c.updatedAt : result;
+    }, '');
+    return '企業数：' + count + '社' + (latest ? '／最終更新：' + new Date(latest).toLocaleString('ja-JP') : '');
+  }
+  function openFolderDb(){
+    return new Promise(function(resolve, reject){
+      var request = indexedDB.open(FOLDER_DB_NAME, 1);
+      request.onupgradeneeded = function(){ request.result.createObjectStore(FOLDER_STORE_NAME); };
+      request.onsuccess = function(){ resolve(request.result); };
+      request.onerror = function(){ reject(request.error); };
+    });
+  }
+  function getFolderSetting(){
+    return openFolderDb().then(function(db){ return new Promise(function(resolve, reject){
+      var request = db.transaction(FOLDER_STORE_NAME, 'readonly').objectStore(FOLDER_STORE_NAME).get('link');
+      request.onsuccess = function(){ db.close(); resolve(request.result || null); };
+      request.onerror = function(){ db.close(); reject(request.error); };
+    }); });
+  }
+  function setFolderSetting(value){
+    return openFolderDb().then(function(db){ return new Promise(function(resolve, reject){
+      var request = db.transaction(FOLDER_STORE_NAME, 'readwrite').objectStore(FOLDER_STORE_NAME).put(value, 'link');
+      request.onsuccess = function(){ db.close(); resolve(); };
+      request.onerror = function(){ db.close(); reject(request.error); };
+    }); });
+  }
+  function clearFolderSetting(){
+    return openFolderDb().then(function(db){ return new Promise(function(resolve, reject){
+      var request = db.transaction(FOLDER_STORE_NAME, 'readwrite').objectStore(FOLDER_STORE_NAME).delete('link');
+      request.onsuccess = function(){ db.close(); resolve(); };
+      request.onerror = function(){ db.close(); reject(request.error); };
+    }); });
+  }
+  function persistFolderLink(){
+    if (!folderHandle) return Promise.resolve();
+    return setFolderSetting({ handle: folderHandle, baseline: folderBaseline, lastSavedAt: folderLastSavedAt });
+  }
+  function validIso(value){ return typeof value === 'string' && !isNaN(Date.parse(value)); }
+  function sanitizePayload(raw){
+    if (!raw || !Array.isArray(raw.companies) || !Array.isArray(raw.statuses)) throw new Error('invalid-payload');
+    var cleanStatuses = raw.statuses.map(sanitizeStatus).filter(function(s){ return s.name; });
+    if (!cleanStatuses.length) throw new Error('invalid-statuses');
+    var cleanCompanies = raw.companies
+      .filter(function(c){ return c && typeof c === 'object' && String(c.name || '').trim(); })
+      .map(sanitizeCompany);
+    return { companies: cleanCompanies, statuses: cleanStatuses, exportedAt: validIso(raw.exportedAt) ? raw.exportedAt : '' };
+  }
+  function applyFolderPayload(payload){
+    companies = payload.companies;
+    statuses = payload.statuses;
+    saveCompanies(); saveStatuses();
+    rebuildStatusMap(); render();
+  }
+  function setFolderNotice(message){
+    folderNotice.textContent = message || '';
+    folderNotice.hidden = !message;
+  }
+  function updateFolderUi(){
+    var available = supportsFolderAccess();
+    btnAutoSaveMenu.hidden = !available;
+    if (!available) autoSaveMenu.hidden = true;
+    btnFolderSelect.hidden = !available;
+    btnFolderSave.hidden = !available;
+    btnFolderAccess.hidden = !available || !folderHandle || !folderNeedsPermission;
+    btnFolderUnlink.hidden = !available || !folderHandle;
+    folderSyncState.hidden = !available;
+    if (!available) return;
+    btnFolderSelect.textContent = folderHandle ? '📁 保存先を変更' : '📁 保存先フォルダを選択';
+    btnFolderSave.disabled = !folderHandle;
+    if (!folderHandle) {
+      folderSyncState.className = 'folder-sync-state';
+      folderSyncState.textContent = 'フォルダ連携なし';
+      return;
+    }
+    var dirty = !folderBaseline || dataFingerprint() !== folderBaseline;
+    folderSyncState.className = 'folder-sync-state ' + (dirty ? 'dirty' : 'saved');
+    folderSyncState.textContent = dirty ? '● 未保存の変更があります' : '✓ フォルダ保存済み';
+  }
+  function showToast(message){
+    loadingToast.textContent = message;
+    loadingToast.hidden = false;
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(function(){ loadingToast.hidden = true; }, 3200);
+  }
+  function getFolderPermission(requestIfNeeded){
+    if (!folderHandle) return Promise.resolve(false);
+    var options = { mode: 'readwrite' };
+    return folderHandle.queryPermission(options).then(function(state){
+      if (state === 'granted') return true;
+      if (!requestIfNeeded) return false;
+      return folderHandle.requestPermission(options).then(function(result){ return result === 'granted'; });
+    });
+  }
+  function readFolderPayload(){
+    return folderHandle.getFileHandle(FOLDER_FILE_NAME).then(function(fileHandle){
+      return fileHandle.getFile().then(function(file){ return file.text(); }).then(function(text){ return sanitizePayload(JSON.parse(text)); });
+    });
+  }
+  function isMissingFileError(error){ return error && error.name === 'NotFoundError'; }
+  function openFolderConflict(payload, fingerprint, message){
+    pendingFolderPayload = payload;
+    pendingFolderFingerprint = fingerprint;
+    folderConflictMessage.textContent = message;
+    folderConflictSummary.innerHTML = '<b>ブラウザ内：</b>' + escapeHtml(formatPayloadSummary({ companies: companies, statuses: statuses })) + '<br>' +
+      '<b>フォルダ内：</b>' + escapeHtml(formatPayloadSummary(payload));
+    rememberFocusBeforeModal();
+    folderConflictOverlay.hidden = false;
+    setTimeout(function(){ useFolderData.focus(); }, 30);
+  }
+  function closeFolderConflict(){
+    folderConflictOverlay.hidden = true;
+    pendingFolderPayload = null; pendingFolderFingerprint = null;
+    restoreFocusAfterModal();
+  }
+  function loadLinkedFolder(isInitialLink){
+    return readFolderPayload().then(function(payload){
+      var remoteFingerprint = dataFingerprint(payload);
+      var localFingerprint = dataFingerprint();
+      var localChanged = !!folderBaseline && localFingerprint !== folderBaseline;
+      var remoteChanged = !!folderBaseline && remoteFingerprint !== folderBaseline;
+      var hasLocalData = companies.length > 0;
+      if ((!folderBaseline && hasLocalData && remoteFingerprint !== localFingerprint) || (localChanged && remoteChanged)) {
+        openFolderConflict(payload, remoteFingerprint, !folderBaseline ? 'ブラウザ内とフォルダ内の両方にデータがあります。' : 'ブラウザ内とフォルダ内の両方に、前回保存後の変更があります。');
+        return;
+      }
+      if (localChanged && !remoteChanged) {
+        setFolderNotice('ブラウザ内に未保存の変更があるため、フォルダからは読み込みませんでした。');
+        updateFolderUi();
+        return;
+      }
+      applyFolderPayload(payload);
+      folderBaseline = remoteFingerprint;
+      folderLastSavedAt = payload.exportedAt || nowISO();
+      return persistFolderLink().then(function(){ setFolderNotice('保存先フォルダからデータを読み込みました。'); updateFolderUi(); });
+    }).catch(function(error){
+      if (isMissingFileError(error)) {
+        folderBaseline = null;
+        persistFolderLink();
+        setFolderNotice('保存先フォルダに「' + FOLDER_FILE_NAME + '」はまだありません。「💾 フォルダに保存」で作成されます。');
+        updateFolderUi();
+        return;
+      }
+      setFolderNotice('保存先フォルダのJSONを読み込めませんでした。ブラウザ内のデータは保持されています。');
+      updateFolderUi();
+    });
+  }
+  function saveToFolder(){
+    if (!folderHandle) return;
+    getFolderPermission(true).then(function(granted){
+      if (!granted) { setFolderNotice('フォルダへのアクセスが許可されなかったため、保存できませんでした。'); return; }
+      folderNeedsPermission = false;
+      var payload = payloadForStorage();
+      var fingerprint = dataFingerprint(payload);
+      return folderHandle.getFileHandle(FOLDER_FILE_NAME, { create:true }).then(function(fileHandle){
+        return fileHandle.createWritable().then(function(writable){
+          return writable.write(JSON.stringify(payload, null, 2)).then(function(){ return writable.close(); });
+        });
+      }).then(function(){
+        folderBaseline = fingerprint;
+        folderLastSavedAt = payload.exportedAt;
+        return persistFolderLink();
+      }).then(function(){ setFolderNotice(''); updateFolderUi(); showToast('✓ フォルダに保存しました'); });
+    }).catch(function(){ setFolderNotice('フォルダへの保存に失敗しました。ブラウザ内の変更は未保存のまま保持されています。'); updateFolderUi(); });
+  }
+  function initializeFolderLink(){
+    updateFolderUi();
+    if (!supportsFolderAccess()) { setFolderNotice('このブラウザではフォルダ連携を利用できません。従来どおりバックアップ機能をご利用ください。'); return; }
+    getFolderSetting().then(function(setting){
+      if (!setting || !setting.handle) return;
+      folderHandle = setting.handle;
+      folderBaseline = setting.baseline || null;
+      folderLastSavedAt = setting.lastSavedAt || null;
+      updateFolderUi();
+      return getFolderPermission(false).then(function(granted){
+        if (granted) { folderNeedsPermission = false; return loadLinkedFolder(false); }
+        folderNeedsPermission = true;
+        setFolderNotice('保存先フォルダへのアクセス許可が必要です。上部の「🔓 許可して読み込む」を押してください。');
+        updateFolderUi();
+      });
+    }).catch(function(){ setFolderNotice('保存先フォルダの連携情報を復元できませんでした。'); });
+  }
+
+  /* ================= DOM参照 ================= */
+  var $ = function(id){ return document.getElementById(id); };
+  var tableBody = $('tableBody');
+  var emptyState = $('emptyState');
+  var summaryBar = $('summaryBar');
+  var summaryChips = $('summaryChips');
+  var totalCountEl = $('totalCount');
+  var resultCountEl = $('resultCount');
+  var filterIndustrySel = $('filterIndustry');
+  var filterStatusSel = $('filterStatus');
+  var filterDeadlineSoonChk = $('filterDeadlineSoon');
+  var deadlineSoonDaysInput = $('deadlineSoonDays');
+  var btnSortDeadline = $('btnSortDeadline');
+  var searchInput = $('searchInput');
+  var listWrap = $('listWrap');
+  var calendarWrap = $('calendarWrap');
+  var calendarTitle = $('calendarTitle');
+  var calendarGrid = $('calendarGrid');
+  var dayModalOverlay = $('dayModalOverlay');
+  var dayModalList = $('dayModalList');
+  var dayModalTitle = $('dayModalTitle');
+  var deadlineDashboard = $('deadlineDashboard');
+  var selectionToolbar = $('selectionToolbar');
+  var selectionCount = $('selectionCount');
+  var selectAllCompanies = $('selectAllCompanies');
+  var btnAutoSaveMenu = $('btnAutoSaveMenu');
+  var autoSaveMenu = $('autoSaveMenu');
+  var btnFolderSave = $('btnFolderSave');
+  var btnFolderSelect = $('btnFolderSelect');
+  var btnFolderAccess = $('btnFolderAccess');
+  var btnFolderUnlink = $('btnFolderUnlink');
+  var folderSyncState = $('folderSyncState');
+  var folderNotice = $('folderNotice');
+  var loadingToast = $('loadingToast');
+  var folderWarningOverlay = $('folderWarningOverlay');
+  var folderConflictOverlay = $('folderConflictOverlay');
+  var folderConflictMessage = $('folderConflictMessage');
+  var folderConflictSummary = $('folderConflictSummary');
+  var useFolderData = $('useFolderData');
+  var appDialogOverlay = $('appDialogOverlay');
+  var appDialogTitle = $('appDialogTitle');
+  var appDialogMessage = $('appDialogMessage');
+  var appDialogList = $('appDialogList');
+  var appDialogPrimary = $('appDialogPrimary');
+  var appDialogSecondary = $('appDialogSecondary');
+  var bulkModalOverlay = $('bulkModalOverlay');
+  var bulkModalTitle = $('bulkModalTitle');
+  var bulkModalMessage = $('bulkModalMessage');
+  var bulkCompanyList = $('bulkCompanyList');
+  var bulkStatusLabel = $('bulkStatusLabel');
+  var bulkStatusSelect = $('bulkStatusSelect');
+
+  /* ================= 業界・業種の選択肢 ================= */
+  function getIndustryOptions(){
+    var set = {};
+    var list = [];
+    DEFAULT_INDUSTRIES.forEach(function(v){ if(!set[v]){ set[v]=true; list.push(v);} });
+    companies.forEach(function(c){
+      if (c.industry && !set[c.industry]) { set[c.industry]=true; list.push(c.industry); }
+    });
+    return list;
+  }
+  function getCategorySuggestions(){
+    var set = {};
+    var list = [];
+    DEFAULT_CATEGORIES.forEach(function(v){ if(!set[v]){ set[v]=true; list.push(v);} });
+    companies.forEach(function(c){
+      if (c.category && !set[c.category]) { set[c.category]=true; list.push(c.category); }
+    });
+    return list;
+  }
+
+  /* ================= 締切情報 ================= */
+  function getDeadlineInfo(c){
+    if (!c.deadline) return { text:'-', cssClass:'cell-deadline muted' };
+    var dateLabel = formatDateJP(c.deadline);
+    var terminal = TERMINAL_STATUS_NAMES.indexOf(c.status) !== -1;
+    if (terminal) return { text:dateLabel, cssClass:'cell-deadline muted' };
+    var days = daysUntil(c.deadline);
+    if (days < 0) return { text:'⚠ ' + dateLabel + '（期限超過）', cssClass:'cell-deadline deadline-overdue' };
+    if (days <= 3) return { text:'⚠ ' + dateLabel + '（あと' + days + '日）', cssClass:'cell-deadline deadline-soon' };
+    return { text:dateLabel, cssClass:'cell-deadline' };
+  }
+  function isDeadlineSoonOrOverdue(c){
+    if (!c.deadline) return false;
+    if (TERMINAL_STATUS_NAMES.indexOf(c.status) !== -1) return false;
+    return daysUntil(c.deadline) <= filters.deadlineSoonDays;
+  }
+
+  /* ================= フィルタ・ソート ================= */
+  function getFilteredSortedCompanies(){
+    var list = companies.slice();
+    var q = filters.search.trim().toLowerCase();
+    if (q) {
+      list = list.filter(function(c){
+        return [c.industry, c.category, c.name, c.memo].some(function(v){
+          return (v || '').toLowerCase().indexOf(q) !== -1;
+        });
+      });
+    }
+    if (filters.industry) list = list.filter(function(c){ return c.industry === filters.industry; });
+    if (filters.status) list = list.filter(function(c){ return c.status === filters.status; });
+    if (filters.deadlineSoon) list = list.filter(isDeadlineSoonOrOverdue);
+
+    list.sort(compareCompanies);
+    return list;
+  }
+  function compareCompanies(a, b){
+    var key = sortState.key, dir = sortState.dir;
+    var av, bv, cmp;
+    switch(key){
+      case 'industry': av = a.industry || ''; bv = b.industry || ''; break;
+      case 'category': av = a.category || ''; bv = b.category || ''; break;
+      case 'status':   av = statusIndex(a.status); bv = statusIndex(b.status); break;
+      case 'deadline':
+        av = a.deadline ? (parseLocalDate(a.deadline) || 0).getTime() : Infinity;
+        bv = b.deadline ? (parseLocalDate(b.deadline) || 0).getTime() : Infinity;
+        break;
+      default: av = a.name || ''; bv = b.name || '';
+    }
+    if (typeof av === 'number' && typeof bv === 'number') cmp = av - bv;
+    else cmp = String(av).localeCompare(String(bv), 'ja');
+    return dir === 'asc' ? cmp : -cmp;
+  }
+
+  /* ================= レンダリング ================= */
+  function render(){
+    renderFilterOptions();
+    renderSummary();
+    renderDeadlineDashboard();
+    renderTable();
+    renderSortArrows();
+    if (viewMode === 'calendar') renderCalendar();
+    updateFolderUi();
+  }
+
+  function renderFilterOptions(){
+    var industries = [];
+    var seen = {};
+    companies.forEach(function(c){
+      if (c.industry && !seen[c.industry]) { seen[c.industry] = true; industries.push(c.industry); }
+    });
+    industries.sort(function(a,b){ return a.localeCompare(b, 'ja'); });
+
+    var curIndustry = filters.industry;
+    filterIndustrySel.innerHTML = '<option value="">業界：すべて</option>' +
+      industries.map(function(v){ return '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + '</option>'; }).join('');
+    filterIndustrySel.value = industries.indexOf(curIndustry) !== -1 ? curIndustry : '';
+    if (filterIndustrySel.value !== curIndustry) filters.industry = filterIndustrySel.value;
+
+    var curStatus = filters.status;
+    filterStatusSel.innerHTML = '<option value="">ステータス：すべて</option>' +
+      statuses.map(function(s){ return '<option value="' + escapeHtml(s.name) + '">' + escapeHtml(s.name) + '</option>'; }).join('');
+    filterStatusSel.value = statusByName(curStatus) ? curStatus : '';
+    if (filterStatusSel.value !== curStatus) filters.status = filterStatusSel.value;
+  }
+
+  function renderSummary(){
+    totalCountEl.textContent = companies.length;
+
+    if (companies.length === 0) {
+      summaryBar.innerHTML = '<div class="summary-bar-empty">登録企業がまだありません</div>';
+      summaryChips.innerHTML = '';
+      return;
+    }
+
+    var counts = buildStatusCounts();
+
+    var segHtml = '';
+    statuses.forEach(function(s){
+      var count = counts[s.name] || 0;
+      if (count === 0) return;
+      segHtml += '<div class="summary-bar-segment" style="--count:' + count + '; background:' + s.color + '" ' +
+        'data-status="' + escapeHtml(s.name) + '" title="' + escapeHtml(s.name) + '：' + count + '件"></div>';
+    });
+    summaryBar.innerHTML = segHtml;
+
+    var chipHtml = '';
+    statuses.forEach(function(s){
+      var count = counts[s.name] || 0;
+      var active = filters.status === s.name;
+      chipHtml += '<button type="button" class="chip' + (active ? ' active' : '') + (count === 0 ? ' zero' : '') + '" data-status="' + escapeHtml(s.name) + '">' +
+        '<span class="dot" style="background:' + s.color + '"></span>' + escapeHtml(s.name) + '：' + count + '件</button>';
+    });
+    summaryChips.innerHTML = chipHtml;
+  }
+  function renderDeadlineDashboard(){
+    var days = Math.max(0, parseInt(filters.deadlineSoonDays, 10) || 0);
+    var list = companies.filter(function(c){
+      var remaining = daysUntil(c.deadline);
+      return c.deadline && remaining >= 0 && remaining <= days && TERMINAL_STATUS_NAMES.indexOf(c.status) === -1;
+    }).sort(function(a, b){ return daysUntil(a.deadline) - daysUntil(b.deadline); });
+    var html = '<div class="deadline-dashboard-title">あと ' + days + ' 日以内の締切</div>';
+    html += list.length ? '<div class="deadline-dashboard-list">' + list.map(function(c){
+      return '<button type="button" class="deadline-dashboard-item" data-id="' + c.id + '">' + escapeHtml(c.name) + '（あと' + daysUntil(c.deadline) + '日）</button>';
+    }).join('') + '</div>' : '<div class="deadline-dashboard-empty">直近の締切はありません</div>';
+    deadlineDashboard.innerHTML = html;
+  }
+  function selectedCompanies(){ return companies.filter(function(c){ return !!selectedCompanyIds[c.id]; }); }
+  function clearSelection(){ selectedCompanyIds = {}; }
+  function renderSelectionToolbar(){
+    var count = selectedCompanies().length;
+    selectionToolbar.hidden = count === 0;
+    selectionCount.textContent = count + '件選択中';
+  }
+
+  function renderTable(){
+    var list = getFilteredSortedCompanies();
+    resultCountEl.textContent = list.length + ' 件表示中（全 ' + companies.length + ' 件）';
+
+    if (companies.length === 0) {
+      tableBody.innerHTML = '';
+      emptyState.hidden = false;
+      selectAllCompanies.checked = false;
+      renderSelectionToolbar();
+      return;
+    }
+    emptyState.hidden = true;
+
+    if (list.length === 0) {
+      tableBody.innerHTML = '<tr><td colspan="11" style="text-align:center;padding:30px;color:var(--text-faint);">条件に一致する企業がありません</td></tr>';
+      selectAllCompanies.checked = false;
+      renderSelectionToolbar();
+      return;
+    }
+
+    tableBody.innerHTML = list.map(companyRowHTML).join('');
+    selectAllCompanies.checked = list.length > 0 && list.every(function(c){ return !!selectedCompanyIds[c.id]; });
+    renderSelectionToolbar();
+  }
+
+  function companyRowHTML(c){
+    var sColor = statusColor(c.status);
+    var deadlineInfo = getDeadlineInfo(c);
+    var revealed = !!revealedPasswords[c.id];
+
+    var myPageCell;
+    if (c.hasMyPage) {
+      var label = c.myPageName ? escapeHtml(c.myPageName) : (c.myPageUrl ? 'マイページ' : '-');
+      myPageCell = c.myPageUrl
+        ? '<a href="' + escapeHtml(c.myPageUrl) + '" target="_blank" rel="noopener noreferrer">' + label + '</a>'
+        : label;
+    } else {
+      myPageCell = '<span class="muted">マイページなし</span>';
+    }
+
+    var idCell = c.hasMyPage ? ('<span class="cell-mono">' + escapeHtml(c.loginId || '-') + '</span>' + (c.loginId ? '<button type="button" class="copy-btn" data-copy="loginId" data-id="' + c.id + '">📋</button>' : '')) : '-';
+
+    var pwCell = '-';
+    if (c.hasMyPage) {
+      pwCell = '<button type="button" class="pw-toggle" data-id="' + c.id + '" aria-label="パスワードの表示切替">' +
+        '<span class="cell-mono">' + (revealed ? escapeHtml(c.password || '（未設定）') : maskPassword()) + '</span>' +
+        '<span class="pw-icon">' + (revealed ? '🙈' : '👁') + '</span></button>' + (c.password ? '<button type="button" class="copy-btn" data-copy="password" data-id="' + c.id + '">📋</button>' : '');
+    }
+
+    var statusOptions = statuses.map(function(s){
+      return '<option value="' + escapeHtml(s.name) + '"' + (s.name === c.status ? ' selected' : '') + '>' + escapeHtml(s.name) + '</option>';
+    }).join('');
+
+    return '<tr data-id="' + c.id + '">' +
+      '<td><input type="checkbox" class="row-select" data-id="' + c.id + '"' + (selectedCompanyIds[c.id] ? ' checked' : '') + ' aria-label="' + escapeHtml(c.name) + 'を選択"></td>' +
+      '<td>' + escapeHtml(c.industry) + '</td>' +
+      '<td>' + escapeHtml(c.category) + '</td>' +
+      '<td class="cell-name">' + escapeHtml(c.name) + '<span class="updated-at" title="' + escapeHtml(c.updatedAt || '') + '">' + relativeUpdatedAt(c.updatedAt) + '</span></td>' +
+      '<td>' + myPageCell + '</td>' +
+      '<td>' + idCell + '</td>' +
+      '<td>' + pwCell + '</td>' +
+      '<td><div class="status-cell"><span class="status-dot" style="background:' + sColor + '"></span>' +
+        '<select class="status-select" data-id="' + c.id + '" style="border-color:' + sColor + '; color:' + sColor + '">' + statusOptions + '</select></div></td>' +
+      '<td class="' + deadlineInfo.cssClass + '">' + deadlineInfo.text + '</td>' +
+      '<td class="cell-memo" title="' + escapeHtml(c.memo || '') + '">' + escapeHtml(truncate(c.memo || '', 22)) + '</td>' +
+      '<td class="cell-actions">' +
+        '<button type="button" class="icon-btn edit-btn" data-id="' + c.id + '" aria-label="編集">✎</button>' +
+        '<button type="button" class="icon-btn delete-btn" data-id="' + c.id + '" aria-label="削除">🗑</button>' +
+      '</td>' +
+      '</tr>';
+  }
+
+  function renderSortArrows(){
+    document.querySelectorAll('#companyTable thead th[data-sort]').forEach(function(th){
+      var span = th.querySelector('.sort-arrow');
+      if (th.getAttribute('data-sort') === sortState.key) {
+        span.textContent = sortState.dir === 'asc' ? '▲' : '▼';
+      } else {
+        span.textContent = '';
+      }
+    });
+  }
+
+  /* ================= モーダルのフォーカストラップ（アクセシビリティ） ================= */
+  // モーダル表示中にTabキーで背景要素にフォーカスが漏れないようにする。
+  // 併せて、開く直前にフォーカスしていた要素を覚えておき、閉じたら戻す。
+  var lastFocusedBeforeModal = null;
+  function getFocusableIn(container){
+    return Array.prototype.slice.call(container.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter(function(el){ return el.offsetParent !== null; });
+  }
+  function rememberFocusBeforeModal(){
+    lastFocusedBeforeModal = document.activeElement;
+  }
+  function restoreFocusAfterModal(){
+    if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+      lastFocusedBeforeModal.focus();
+    }
+    lastFocusedBeforeModal = null;
+  }
+  document.addEventListener('keydown', function(e){
+    if (e.key !== 'Tab') return;
+    var activeOverlay = null;
+    [companyModalOverlay, statusModalOverlay, dayModalOverlay, folderWarningOverlay, folderConflictOverlay, appDialogOverlay, bulkModalOverlay].forEach(function(ov){
+      if (ov && !ov.hidden) activeOverlay = ov;
+    });
+    if (!activeOverlay) return;
+    var focusables = getFocusableIn(activeOverlay);
+    if (!focusables.length) return;
+    var first = focusables[0], last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  function openAppDialog(options){
+    appDialogTitle.textContent = options.title;
+    appDialogMessage.textContent = options.message || '';
+    appDialogList.hidden = !options.listHtml;
+    appDialogList.innerHTML = options.listHtml || '';
+    appDialogPrimary.textContent = options.primaryLabel || '確認';
+    appDialogSecondary.hidden = !options.secondaryLabel;
+    appDialogSecondary.textContent = options.secondaryLabel || '';
+    appDialogAction = options.onPrimary || null;
+    appDialogSecondaryAction = options.onSecondary || null;
+    rememberFocusBeforeModal();
+    appDialogOverlay.hidden = false;
+    setTimeout(function(){ appDialogPrimary.focus(); }, 30);
+  }
+  function closeAppDialog(){
+    appDialogOverlay.hidden = true;
+    appDialogAction = null; appDialogSecondaryAction = null;
+    restoreFocusAfterModal();
+  }
+  $('appDialogCancel').addEventListener('click', closeAppDialog);
+  appDialogPrimary.addEventListener('click', function(){ var action = appDialogAction; closeAppDialog(); if (action) action(); });
+  appDialogSecondary.addEventListener('click', function(){ var action = appDialogSecondaryAction; closeAppDialog(); if (action) action(); });
+
+  /* ================= 企業フォーム（登録・編集） ================= */
+  var companyModalOverlay = $('companyModalOverlay');
+  var companyForm = $('companyForm');
+  var fIndustry = $('fIndustry');
+  var fIndustryOtherWrap = $('fIndustryOtherWrap');
+  var fIndustryOther = $('fIndustryOther');
+  var fCategory = $('fCategory');
+  var categoryList = $('categoryList');
+  var fName = $('fName');
+  var fStatus = $('fStatus');
+  var fDeadline = $('fDeadline');
+  var fHasMyPage = $('fHasMyPage');
+  var myPageFields = $('myPageFields');
+  var fMyPageName = $('fMyPageName');
+  var fMyPageUrl = $('fMyPageUrl');
+  var fLoginId = $('fLoginId');
+  var fPassword = $('fPassword');
+  var fMemo = $('fMemo');
+  var companyIdInput = $('companyId');
+  var companyModalTitle = $('companyModalTitle');
+
+  function populateIndustrySelect(currentValue){
+    var options = getIndustryOptions();
+    var html = options.map(function(v){ return '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + '</option>'; }).join('');
+    html += '<option value="__other__">その他（自由入力）</option>';
+    fIndustry.innerHTML = html;
+    if (currentValue && options.indexOf(currentValue) !== -1) {
+      fIndustry.value = currentValue;
+      fIndustryOtherWrap.hidden = true;
+    } else if (currentValue) {
+      fIndustry.value = '__other__';
+      fIndustryOther.value = currentValue;
+      fIndustryOtherWrap.hidden = false;
+    } else {
+      fIndustry.value = options[0] || '__other__';
+      fIndustryOtherWrap.hidden = true;
+    }
+  }
+  function populateCategoryDatalist(){
+    categoryList.innerHTML = getCategorySuggestions().map(function(v){
+      return '<option value="' + escapeHtml(v) + '"></option>';
+    }).join('');
+  }
+  function populateStatusSelect(currentValue){
+    fStatus.innerHTML = statuses.map(function(s){
+      return '<option value="' + escapeHtml(s.name) + '">' + escapeHtml(s.name) + '</option>';
+    }).join('');
+    if (currentValue && statusByName(currentValue)) fStatus.value = currentValue;
+  }
+
+  fIndustry.addEventListener('change', function(){
+    fIndustryOtherWrap.hidden = fIndustry.value !== '__other__';
+  });
+  fHasMyPage.addEventListener('change', function(){
+    myPageFields.hidden = !fHasMyPage.checked;
+  });
+
+  function openCompanyModal(id){
+    companyForm.reset();
+    var c = id ? companies.find(function(x){ return x.id === id; }) : null;
+
+    companyIdInput.value = c ? c.id : '';
+    companyModalTitle.textContent = c ? '企業情報を編集' : '企業を登録';
+
+    populateIndustrySelect(c ? c.industry : '');
+    populateCategoryDatalist();
+    populateStatusSelect(c ? c.status : (statuses[0] ? statuses[0].name : ''));
+
+    fCategory.value = c ? (c.category || '') : '';
+    fName.value = c ? (c.name || '') : '';
+    fDeadline.value = c ? (c.deadline || '') : '';
+    fHasMyPage.checked = c ? !!c.hasMyPage : true;
+    myPageFields.hidden = !fHasMyPage.checked;
+    fMyPageName.value = c ? (c.myPageName || '') : '';
+    fMyPageUrl.value = c ? (c.myPageUrl || '') : '';
+    fLoginId.value = c ? (c.loginId || '') : '';
+    fPassword.value = c ? (c.password || '') : '';
+    fMemo.value = c ? (c.memo || '') : '';
+
+    rememberFocusBeforeModal();
+    companyModalOverlay.hidden = false;
+    setTimeout(function(){ fIndustry.focus(); }, 30);
+  }
+  function closeCompanyModal(){
+    companyModalOverlay.hidden = true;
+    restoreFocusAfterModal();
+  }
+
+  companyForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    var industry = fIndustry.value === '__other__' ? fIndustryOther.value.trim() : fIndustry.value;
+    var name = fName.value.trim();
+    if (!industry) { showToast('業界を入力してください。'); fIndustry.focus(); return; }
+    if (!name) { showToast('企業名を入力してください。'); fName.focus(); return; }
+
+    var hasMyPage = fHasMyPage.checked;
+    var id = companyIdInput.value;
+    var existing = id ? companies.find(function(x){ return x.id === id; }) : null;
+
+    var company = {
+      id: id || uid(),
+      industry: industry,
+      category: fCategory.value.trim(),
+      name: name,
+      hasMyPage: hasMyPage,
+      myPageName: hasMyPage ? fMyPageName.value.trim() : '',
+      myPageUrl: hasMyPage ? fMyPageUrl.value.trim() : '',
+      loginId: hasMyPage ? fLoginId.value.trim() : '',
+      password: hasMyPage ? fPassword.value : '',
+      status: fStatus.value,
+      deadline: fDeadline.value || '',
+      memo: fMemo.value.trim(),
+      createdAt: existing ? existing.createdAt : nowISO(),
+      updatedAt: nowISO()
+    };
+
+    if (existing) {
+      var idx = companies.findIndex(function(x){ return x.id === id; });
+      companies[idx] = company;
+    } else {
+      companies.push(company);
+    }
+    saveCompanies();
+    closeCompanyModal();
+    render();
+  });
+
+  $('btnAdd').addEventListener('click', function(){ openCompanyModal(null); });
+  $('emptyAddBtn').addEventListener('click', function(){ openCompanyModal(null); });
+  $('closeCompanyModal').addEventListener('click', closeCompanyModal);
+  $('cancelCompanyForm').addEventListener('click', closeCompanyModal);
+  companyModalOverlay.addEventListener('click', function(e){
+    if (e.target === companyModalOverlay) closeCompanyModal();
+  });
+
+  /* ================= テーブル操作（イベント委譲） ================= */
+  tableBody.addEventListener('click', function(e){
+    var editBtn = e.target.closest('.edit-btn');
+    if (editBtn) { openCompanyModal(editBtn.getAttribute('data-id')); return; }
+
+    var delBtn = e.target.closest('.delete-btn');
+    if (delBtn) { deleteCompany(delBtn.getAttribute('data-id')); return; }
+
+    var pwBtn = e.target.closest('.pw-toggle');
+    if (pwBtn) {
+      var pid = pwBtn.getAttribute('data-id');
+      revealedPasswords[pid] = !revealedPasswords[pid];
+      renderTable();
+      return;
+    }
+    var copyBtn = e.target.closest('.copy-btn');
+    if (copyBtn) {
+      var copiedCompany = companies.find(function(x){ return x.id === copyBtn.getAttribute('data-id'); });
+      var field = copyBtn.getAttribute('data-copy');
+      if (copiedCompany && copiedCompany[field]) navigator.clipboard.writeText(copiedCompany[field]).then(function(){ showToast('📋 コピーしました'); }).catch(function(){ showToast('コピーできませんでした。'); });
+    }
+  });
+  tableBody.addEventListener('change', function(e){
+    var rowSelect = e.target.closest('.row-select');
+    if (rowSelect) { selectedCompanyIds[rowSelect.getAttribute('data-id')] = rowSelect.checked; if (!rowSelect.checked) delete selectedCompanyIds[rowSelect.getAttribute('data-id')]; renderTable(); return; }
+    var sel = e.target.closest('.status-select');
+    if (sel) {
+      var c = companies.find(function(x){ return x.id === sel.getAttribute('data-id'); });
+      if (c) {
+        c.status = sel.value;
+        c.updatedAt = nowISO();
+        saveCompanies();
+        render();
+      }
+    }
+  });
+  selectAllCompanies.addEventListener('change', function(){
+    getFilteredSortedCompanies().forEach(function(c){
+      if (selectAllCompanies.checked) selectedCompanyIds[c.id] = true;
+      else delete selectedCompanyIds[c.id];
+    });
+    renderTable();
+  });
+  deadlineDashboard.addEventListener('click', function(e){
+    var item = e.target.closest('.deadline-dashboard-item');
+    if (item) openCompanyModal(item.getAttribute('data-id'));
+  });
+  function openBulkModal(type){
+    var targets = selectedCompanies();
+    if (!targets.length) return;
+    bulkModalTitle.textContent = type === 'status' ? '一括ステータス変更' : '一括削除';
+    bulkModalMessage.textContent = targets.length + '件の企業を対象にします。内容を確認してから実行してください。';
+    bulkCompanyList.innerHTML = targets.map(function(c){ return '<div>' + escapeHtml(c.name) + '</div>'; }).join('');
+    bulkStatusLabel.hidden = type !== 'status';
+    bulkStatusSelect.innerHTML = statuses.map(function(s){ return '<option value="' + escapeHtml(s.name) + '">' + escapeHtml(s.name) + '</option>'; }).join('');
+    $('bulkConfirmBtn').textContent = type === 'status' ? 'ステータスを変更する' : '削除する';
+    $('bulkConfirmBtn').className = type === 'status' ? 'btn btn-primary' : 'btn btn-primary';
+    $('bulkConfirmBtn').setAttribute('data-action', type);
+    rememberFocusBeforeModal(); bulkModalOverlay.hidden = false;
+    setTimeout(function(){ (type === 'status' ? bulkStatusSelect : $('bulkConfirmBtn')).focus(); }, 30);
+  }
+  function closeBulkModal(){ bulkModalOverlay.hidden = true; restoreFocusAfterModal(); }
+  $('bulkStatusBtn').addEventListener('click', function(){ openBulkModal('status'); });
+  $('bulkDeleteBtn').addEventListener('click', function(){ openBulkModal('delete'); });
+  $('bulkCancelBtn').addEventListener('click', closeBulkModal);
+  $('bulkConfirmBtn').addEventListener('click', function(){
+    var action = this.getAttribute('data-action');
+    var targets = selectedCompanies();
+    if (action === 'status') {
+      var nextStatus = bulkStatusSelect.value;
+      targets.forEach(function(c){ c.status = nextStatus; c.updatedAt = nowISO(); });
+      showToast(targets.length + '件のステータスを変更しました');
+    } else {
+      var ids = {}; targets.forEach(function(c){ ids[c.id] = true; });
+      companies = companies.filter(function(c){ return !ids[c.id]; });
+      showToast(targets.length + '件を削除しました');
+    }
+    clearSelection(); saveCompanies(); render(); closeBulkModal();
+  });
+
+  function deleteCompany(id){
+    var c = companies.find(function(x){ return x.id === id; });
+    if (!c) return;
+    openAppDialog({ title:'企業を削除', message:'「' + c.name + '」を削除します。この操作は取り消せません。', primaryLabel:'削除する', onPrimary:function(){
+      companies = companies.filter(function(x){ return x.id !== id; }); delete selectedCompanyIds[id]; saveCompanies(); render(); showToast('企業を削除しました');
+    }});
+  }
+
+  /* ================= ソート ================= */
+  document.querySelectorAll('#companyTable thead th[data-sort]').forEach(function(th){
+    th.addEventListener('click', function(){
+      var key = th.getAttribute('data-sort');
+      if (sortState.key === key) sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+      else { sortState.key = key; sortState.dir = 'asc'; }
+      render();
+    });
+  });
+
+  /* ================= 検索・絞り込み ================= */
+  var searchDebounceTimer = null;
+  searchInput.addEventListener('input', function(){
+    var value = searchInput.value;
+    clearTimeout(searchDebounceTimer);
+    // 入力のたびに毎回全件走査＋再描画すると件数が多いときにカクつくため150ms待つ
+    searchDebounceTimer = setTimeout(function(){
+      filters.search = value;
+      clearSelection();
+      renderTable();
+    }, 150);
+  });
+  filterIndustrySel.addEventListener('change', function(){
+    filters.industry = filterIndustrySel.value;
+    clearSelection();
+    renderTable();
+  });
+  filterStatusSel.addEventListener('change', function(){
+    filters.status = filterStatusSel.value;
+    clearSelection();
+    renderTable();
+    renderSummary();
+  });
+  filterDeadlineSoonChk.addEventListener('change', function(){
+    filters.deadlineSoon = filterDeadlineSoonChk.checked;
+    clearSelection();
+    renderTable();
+  });
+  deadlineSoonDaysInput.addEventListener('input', function(){
+    var v = parseInt(deadlineSoonDaysInput.value, 10);
+    filters.deadlineSoonDays = isNaN(v) ? 3 : v;
+    clearSelection();
+    renderDeadlineDashboard();
+    if (filters.deadlineSoon) renderTable();
+  });
+  btnSortDeadline.addEventListener('click', function(){
+    sortState.key = 'deadline';
+    sortState.dir = 'asc';
+    render();
+    if (viewMode === 'calendar') switchView('list');
+  });
+
+  summaryChips.addEventListener('click', function(e){
+    var chip = e.target.closest('.chip');
+    if (!chip) return;
+    var name = chip.getAttribute('data-status');
+    filters.status = (filters.status === name) ? '' : name;
+    clearSelection();
+    filterStatusSel.value = filters.status;
+    renderTable();
+    renderSummary();
+  });
+  summaryBar.addEventListener('click', function(e){
+    var seg = e.target.closest('.summary-bar-segment');
+    if (!seg) return;
+    var name = seg.getAttribute('data-status');
+    filters.status = (filters.status === name) ? '' : name;
+    clearSelection();
+    filterStatusSel.value = filters.status;
+    renderTable();
+    renderSummary();
+  });
+
+  /* ================= 表示切替（一覧／カレンダー） ================= */
+  function switchView(view){
+    viewMode = view;
+    document.querySelectorAll('.view-toggle-btn').forEach(function(btn){
+      btn.classList.toggle('active', btn.getAttribute('data-view') === view);
+    });
+    listWrap.hidden = (view !== 'list');
+    calendarWrap.hidden = (view !== 'calendar');
+    if (view === 'calendar') renderCalendar();
+  }
+  document.querySelectorAll('.view-toggle-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){ switchView(btn.getAttribute('data-view')); });
+  });
+
+  /* ================= カレンダー ================= */
+  function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+  function toDateStr(y, m, d){ return y + '-' + pad2(m + 1) + '-' + pad2(d); }
+
+  function getCalendarFilteredCompanies(){
+    // 検索・業界・ステータス絞り込みはカレンダーにも適用し、締切間近チェックは対象外とする
+    var list = companies.slice();
+    var q = filters.search.trim().toLowerCase();
+    if (q) {
+      list = list.filter(function(c){
+        return [c.industry, c.category, c.name, c.memo].some(function(v){
+          return (v || '').toLowerCase().indexOf(q) !== -1;
+        });
+      });
+    }
+    if (filters.industry) list = list.filter(function(c){ return c.industry === filters.industry; });
+    if (filters.status) list = list.filter(function(c){ return c.status === filters.status; });
+    return list;
+  }
+
+  function renderCalendar(){
+    var y = calendarDate.getFullYear();
+    var m = calendarDate.getMonth();
+    calendarTitle.textContent = y + '年 ' + (m + 1) + '月';
+
+    var companiesByDate = {};
+    getCalendarFilteredCompanies().forEach(function(c){
+      if (!c.deadline) return;
+      if (!companiesByDate[c.deadline]) companiesByDate[c.deadline] = [];
+      companiesByDate[c.deadline].push(c);
+    });
+
+    var firstWeekday = new Date(y, m, 1).getDay();
+    var daysInMonth = new Date(y, m + 1, 0).getDate();
+    var totalCells = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+
+    var todayStr = toDateStr(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
+
+    var html = '';
+    for (var i = 0; i < totalCells; i++) {
+      var dayNum = i - firstWeekday + 1;
+      var inMonth = dayNum >= 1 && dayNum <= daysInMonth;
+      var cellDateStr, items = [];
+      if (inMonth) {
+        cellDateStr = toDateStr(y, m, dayNum);
+        items = companiesByDate[cellDateStr] || [];
+      }
+      var isToday = inMonth && cellDateStr === todayStr;
+      var cls = 'calendar-day' + (inMonth ? '' : ' other-month') + (isToday ? ' today' : '');
+
+      var itemsHtml = '';
+      if (inMonth && items.length) {
+        var shown = items.slice(0, 3);
+        itemsHtml = '<div class="calendar-day-items">' + shown.map(function(c){
+          return '<span class="calendar-chip" style="background:' + statusColor(c.status) + '">' + escapeHtml(c.name) + '</span>';
+        }).join('') + (items.length > 3 ? '<span class="calendar-more">他' + (items.length - 3) + '件</span>' : '') + '</div>';
+      }
+
+      html += '<div class="' + cls + '" ' + (inMonth ? 'data-date="' + cellDateStr + '" role="button" tabindex="0" aria-label="' + cellDateStr + '"' : '') + '>' +
+        (inMonth ? '<span class="calendar-day-num">' + dayNum + '</span>' + itemsHtml : '') +
+        '</div>';
+    }
+    calendarGrid.innerHTML = html;
+  }
+
+  calendarGrid.addEventListener('click', function(e){
+    var cell = e.target.closest('.calendar-day[data-date]');
+    if (!cell) return;
+    openDayModal(cell.getAttribute('data-date'));
+  });
+  calendarGrid.addEventListener('keydown', function(e){
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var cell = e.target.closest('.calendar-day[data-date]');
+    if (!cell) return;
+    e.preventDefault();
+    openDayModal(cell.getAttribute('data-date'));
+  });
+
+  $('calPrevBtn').addEventListener('click', function(){
+    calendarDate.setMonth(calendarDate.getMonth() - 1);
+    renderCalendar();
+  });
+  $('calNextBtn').addEventListener('click', function(){
+    calendarDate.setMonth(calendarDate.getMonth() + 1);
+    renderCalendar();
+  });
+  $('calTodayBtn').addEventListener('click', function(){
+    calendarDate = new Date();
+    renderCalendar();
+  });
+
+  function openDayModal(dateStr){
+    dayModalDate = dateStr;
+    var items = getCalendarFilteredCompanies().filter(function(c){ return c.deadline === dateStr; });
+    dayModalTitle.textContent = formatDateJP(dateStr) + ' の締切企業（' + items.length + '件）';
+    if (items.length === 0) {
+      dayModalList.innerHTML = '<p style="color:var(--text-faint);font-size:13px;padding:14px 4px;">この日を締切に設定した企業はありません。</p>';
+    } else {
+      dayModalList.innerHTML = items.map(function(c){
+        return '<div class="day-list-item" data-id="' + c.id + '">' +
+          '<span class="day-list-dot" style="background:' + statusColor(c.status) + '"></span>' +
+          '<span class="day-list-name">' + escapeHtml(c.name) + '</span>' +
+          '<span class="day-list-status">' + escapeHtml(c.status) + '</span>' +
+          '</div>';
+      }).join('');
+    }
+    rememberFocusBeforeModal();
+    dayModalOverlay.hidden = false;
+    setTimeout(function(){ $('closeDayModal').focus(); }, 30);
+  }
+  function closeDayModal(){
+    dayModalOverlay.hidden = true;
+    restoreFocusAfterModal();
+  }
+
+  dayModalList.addEventListener('click', function(e){
+    var item = e.target.closest('.day-list-item');
+    if (!item) return;
+    closeDayModal();
+    openCompanyModal(item.getAttribute('data-id'));
+  });
+  $('closeDayModal').addEventListener('click', closeDayModal);
+  $('closeDayModalBtn').addEventListener('click', closeDayModal);
+  $('dayModalAddBtn').addEventListener('click', function(){
+    var d = dayModalDate;
+    closeDayModal();
+    openCompanyModal(null);
+    if (d) fDeadline.value = d;
+  });
+  dayModalOverlay.addEventListener('click', function(e){
+    if (e.target === dayModalOverlay) closeDayModal();
+  });
+
+  /* ================= ステータス設定モーダル ================= */
+  var statusModalOverlay = $('statusModalOverlay');
+  var statusListEl = $('statusList');
+  var newStatusNameInput = $('newStatusName');
+
+  function openStatusModal(){
+    rememberFocusBeforeModal();
+    renderStatusList();
+    statusModalOverlay.hidden = false;
+    setTimeout(function(){ newStatusNameInput.focus(); }, 30);
+  }
+  function closeStatusModal(){
+    statusModalOverlay.hidden = true;
+    restoreFocusAfterModal();
+  }
+
+  function renderStatusList(){
+    var counts = buildStatusCounts();
+    statusListEl.innerHTML = statuses.map(function(s, idx){
+      var count = counts[s.name] || 0;
+      return '<div class="status-row" data-idx="' + idx + '">' +
+        '<input type="color" class="status-color-input" data-idx="' + idx + '" value="' + s.color + '" aria-label="' + escapeHtml(s.name) + 'の色">' +
+        '<input type="text" class="status-name-input" data-idx="' + idx + '" value="' + escapeHtml(s.name) + '">' +
+        '<span class="status-usage">' + count + '件</span>' +
+        '<button type="button" class="icon-btn move-up" data-idx="' + idx + '" ' + (idx === 0 ? 'disabled' : '') + ' aria-label="上へ">↑</button>' +
+        '<button type="button" class="icon-btn move-down" data-idx="' + idx + '" ' + (idx === statuses.length - 1 ? 'disabled' : '') + ' aria-label="下へ">↓</button>' +
+        '<button type="button" class="icon-btn delete-status" data-idx="' + idx + '" ' + (statuses.length <= 1 ? 'disabled' : '') + ' aria-label="削除">🗑</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  statusListEl.addEventListener('change', function(e){
+    var colorInput = e.target.closest('.status-color-input');
+    if (colorInput) {
+      var ci = parseInt(colorInput.getAttribute('data-idx'), 10);
+      statuses[ci].color = colorInput.value;
+      saveStatuses();
+      render();
+      renderStatusList();
+      return;
+    }
+    var nameInput = e.target.closest('.status-name-input');
+    if (nameInput) {
+      var ni = parseInt(nameInput.getAttribute('data-idx'), 10);
+      var newName = nameInput.value.trim();
+      var oldName = statuses[ni].name;
+      if (!newName) { nameInput.value = oldName; return; }
+      var dup = statuses.some(function(s, i){ return i !== ni && s.name === newName; });
+      if (dup) { showToast('同じ名前のステータスが既に存在します。'); nameInput.value = oldName; return; }
+      statuses[ni].name = newName;
+      companies.forEach(function(c){ if (c.status === oldName) c.status = newName; });
+      saveStatuses();
+      saveCompanies();
+      render();
+      renderStatusList();
+    }
+  });
+
+  statusListEl.addEventListener('click', function(e){
+    var upBtn = e.target.closest('.move-up');
+    if (upBtn) {
+      var ui = parseInt(upBtn.getAttribute('data-idx'), 10);
+      if (ui > 0) {
+        var tmp = statuses[ui - 1]; statuses[ui - 1] = statuses[ui]; statuses[ui] = tmp;
+        saveStatuses(); render(); renderStatusList();
+      }
+      return;
+    }
+    var downBtn = e.target.closest('.move-down');
+    if (downBtn) {
+      var di = parseInt(downBtn.getAttribute('data-idx'), 10);
+      if (di < statuses.length - 1) {
+        var tmp2 = statuses[di + 1]; statuses[di + 1] = statuses[di]; statuses[di] = tmp2;
+        saveStatuses(); render(); renderStatusList();
+      }
+      return;
+    }
+    var delBtn = e.target.closest('.delete-status');
+    if (delBtn) {
+      if (statuses.length <= 1) return;
+      var di2 = parseInt(delBtn.getAttribute('data-idx'), 10);
+      var target = statuses[di2];
+      var count = countForStatus(target.name);
+      // フォールバック先は「削除後に残るステータスの一覧」から選ばせる（従来は自動選択で
+      // 意図しないステータスに変わることがあった）
+      var remaining = statuses.filter(function(s, i){ return i !== di2; });
+      var fallback = remaining[0].name;
+      if (count > 0 && remaining.length > 1) {
+        var promptText = 'ステータス「' + target.name + '」は ' + count + ' 件の企業で使用されています。\n' +
+          '削除後、これらの企業を移すステータスを選んでください（そのまま送信＝先頭の「' + fallback + '」）。\n\n' +
+          '選択肢：' + remaining.map(function(s){ return s.name; }).join(' / ');
+        var chosen = prompt(promptText, fallback);
+        if (chosen === null) return; // キャンセル
+        var chosenTrimmed = chosen.trim();
+        if (remaining.some(function(s){ return s.name === chosenTrimmed; })) fallback = chosenTrimmed;
+      }
+      function finishStatusDelete(){
+        if (count > 0) { companies.forEach(function(c){ if (c.status === target.name) c.status = fallback; }); saveCompanies(); }
+        statuses.splice(di2, 1); saveStatuses(); render(); renderStatusList(); showToast('ステータスを削除しました');
+      }
+      if (count > 0) {
+        openAppDialog({ title:'ステータスを削除', message:'「' + target.name + '」を削除し、' + count + '件を「' + fallback + '」へ変更します。', primaryLabel:'削除する', onPrimary:finishStatusDelete });
+        return;
+      }
+      finishStatusDelete();
+    }
+  });
+
+  $('addStatusBtn').addEventListener('click', function(){
+    var name = newStatusNameInput.value.trim();
+    if (!name) { newStatusNameInput.focus(); return; }
+    if (statuses.some(function(s){ return s.name === name; })) {
+      showToast('同じ名前のステータスが既に存在します。');
+      return;
+    }
+    statuses.push({ name:name, color:nextPaletteColor(statuses.length) });
+    saveStatuses();
+    newStatusNameInput.value = '';
+    render();
+    renderStatusList();
+  });
+  newStatusNameInput.addEventListener('keydown', function(e){
+    if (e.key === 'Enter') { e.preventDefault(); $('addStatusBtn').click(); }
+  });
+
+  $('btnStatusSettings').addEventListener('click', openStatusModal);
+  $('closeStatusModal').addEventListener('click', closeStatusModal);
+  $('closeStatusModalBtn').addEventListener('click', closeStatusModal);
+  statusModalOverlay.addEventListener('click', function(e){
+    if (e.target === statusModalOverlay) closeStatusModal();
+  });
+
+  /* ================= Escキーでモーダルを閉じる ================= */
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') {
+      if (!companyModalOverlay.hidden) closeCompanyModal();
+      if (!statusModalOverlay.hidden) closeStatusModal();
+      if (!appDialogOverlay.hidden) closeAppDialog();
+      if (!bulkModalOverlay.hidden) closeBulkModal();
+      $('backupMenu').hidden = true;
+      autoSaveMenu.hidden = true;
+    }
+  });
+
+  /* ================= バックアップメニュー ================= */
+  var btnBackup = $('btnBackup');
+  var backupMenu = $('backupMenu');
+  btnBackup.addEventListener('click', function(e){
+    e.stopPropagation();
+    backupMenu.hidden = !backupMenu.hidden;
+  });
+  document.addEventListener('click', function(){ backupMenu.hidden = true; });
+  backupMenu.addEventListener('click', function(e){ e.stopPropagation(); });
+
+  backupMenu.addEventListener('click', function(e){
+    var btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    var action = btn.getAttribute('data-action');
+    backupMenu.hidden = true;
+    if (action === 'exportJson') exportJSON();
+    if (action === 'importJson') $('importJsonInput').click();
+    if (action === 'exportCsv') exportCSV();
+    if (action === 'importCsv') $('importCsvInput').click();
+  });
+
+  function downloadBlob(content, filename, mime){
+    var blob = new Blob([content], { type: mime });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function exportJSON(){
+    var payload = { companies: companies, statuses: statuses, exportedAt: nowISO() };
+    var dateStr = new Date().toISOString().slice(0,10);
+    downloadBlob(JSON.stringify(payload, null, 2), '就活企業管理_' + dateStr + '.json', 'application/json');
+  }
+
+  // 壊れた/型が不正なJSONバックアップを読み込んでも画面が壊れないよう、
+  // 1社ずつ必ず期待する型に矯正してから取り込む
+  function sanitizeCompany(raw){
+    raw = raw && typeof raw === 'object' ? raw : {};
+    function str(v){ return (v == null) ? '' : String(v); }
+    var deadline = str(raw.deadline);
+    if (deadline && !/^\d{4}-\d{2}-\d{2}$/.test(deadline)) deadline = ''; // 想定外形式は捨てる
+    return {
+      id: str(raw.id) || uid(),
+      industry: str(raw.industry),
+      category: str(raw.category),
+      name: str(raw.name) || '（名称未設定）',
+      hasMyPage: !!raw.hasMyPage,
+      myPageName: str(raw.myPageName),
+      myPageUrl: str(raw.myPageUrl),
+      loginId: str(raw.loginId),
+      password: str(raw.password),
+      status: str(raw.status),
+      deadline: deadline,
+      memo: str(raw.memo),
+      createdAt: validIso(raw.createdAt) ? raw.createdAt : nowISO(),
+      updatedAt: validIso(raw.updatedAt) ? raw.updatedAt : nowISO()
+    };
+  }
+  function sanitizeStatus(raw, fallbackIndex){
+    raw = raw && typeof raw === 'object' ? raw : {};
+    var name = (raw.name == null) ? '' : String(raw.name).trim();
+    var color = (typeof raw.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.color)) ? raw.color : nextPaletteColor(fallbackIndex);
+    return { name: name, color: color };
+  }
+
+  $('importJsonInput').addEventListener('change', function(e){
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try {
+        var data = JSON.parse(reader.result);
+        var cleanPayload = sanitizePayload(data);
+        var cleanCompanies = cleanPayload.companies;
+        var cleanStatuses = cleanPayload.statuses;
+
+        function applyJsonImport(replace){
+          if (replace) { companies = cleanCompanies; statuses = cleanStatuses; }
+          else {
+            cleanCompanies.forEach(function(c){ c.id = uid(); companies.push(c); });
+            cleanStatuses.forEach(function(s){ if (!statusByName(s.name)) statuses.push(s); });
+          }
+          saveCompanies(); saveStatuses(); render();
+          if (folderHandle) saveToFolder();
+          showToast('JSONデータを読み込みました。');
+        }
+        openAppDialog({ title:'JSONデータを読み込む', message:'取り込む方法を選択してください。', listHtml:'企業：' + cleanCompanies.length + '社／ステータス：' + cleanStatuses.length + '件', primaryLabel:'置き換える', secondaryLabel:'既存データに追加', onPrimary:function(){ applyJsonImport(true); }, onSecondary:function(){ applyJsonImport(false); } });
+      } catch(err) {
+        showToast('ファイルの読み込みに失敗しました。正しいJSONバックアップファイルか確認してください。');
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file, 'utf-8');
+  });
+
+  var CSV_HEADERS = ['業界','業種','企業名','Myページ名称','MyページURL','ID','パスワード','ステータス','締切日','メモ'];
+
+  function csvField(v){
+    v = (v == null) ? '' : String(v);
+    if (/[",\n\r]/.test(v)) v = '"' + v.replace(/"/g, '""') + '"';
+    return v;
+  }
+
+  function exportCSV(){
+    var lines = [CSV_HEADERS.join(',')];
+    companies.forEach(function(c){
+      lines.push([
+        csvField(c.industry), csvField(c.category), csvField(c.name),
+        csvField(c.myPageName), csvField(c.myPageUrl), csvField(c.loginId),
+        csvField(c.password), csvField(c.status), csvField(c.deadline), csvField(c.memo)
+      ].join(','));
+    });
+    var csvContent = '\uFEFF' + lines.join('\r\n');
+    var dateStr = new Date().toISOString().slice(0,10);
+    downloadBlob(csvContent, '就活企業管理_' + dateStr + '.csv', 'text/csv;charset=utf-8');
+  }
+
+  function parseCSV(text){
+    var rows = [], row = [], field = '', inQuotes = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (inQuotes) {
+        if (c === '"') {
+          if (text[i+1] === '"') { field += '"'; i++; }
+          else { inQuotes = false; }
+        } else field += c;
+      } else {
+        if (c === '"') inQuotes = true;
+        else if (c === ',') { row.push(field); field = ''; }
+        else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+        else if (c === '\r') { /* skip */ }
+        else field += c;
+      }
+    }
+    if (field.length > 0 || row.length > 0) { row.push(field); rows.push(row); }
+    return rows.filter(function(r){
+      return r.some(function(f){ return f.trim() !== ''; });
+    });
+  }
+
+  // UTF-8として正しく解釈できるかを厳密判定し、失敗した場合はShift-JIS(CP932)として
+  // 読み直す。Excel日本語版で「CSV(コンマ区切り)」保存すると既定でShift-JISになるため。
+  function decodeFileSmart(arrayBuffer){
+    var text;
+    try {
+      text = new TextDecoder('utf-8', { fatal: true }).decode(arrayBuffer);
+    } catch(e){
+      try {
+        text = new TextDecoder('shift-jis').decode(arrayBuffer);
+      } catch(e2){
+        text = new TextDecoder('utf-8').decode(arrayBuffer); // 最終フォールバック（文字化けの可能性あり）
+      }
+    }
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    return text;
+  }
+
+  function normalizeHeader(h){ return h.replace(/\s/g,'').replace(/^\uFEFF/,''); }
+
+  // Excelから来る "2026/8/1" 等を <input type="date"> が扱える "2026-08-01" に矯正する。
+  // 認識できない形式は空文字を返し、以降の締切判定を誤動作させない。
+  function normalizeDate(v){
+    v = (v || '').trim();
+    if (!v) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+    var m = v.match(/^(\d{4})[\/年](\d{1,2})[\/月](\d{1,2})日?$/);
+    if (!m) return '';
+    var y = m[1], mo = ('0' + m[2]).slice(-2), d = ('0' + m[3]).slice(-2);
+    return y + '-' + mo + '-' + d;
+  }
+
+  $('importCsvInput').addEventListener('change', function(e){
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try {
+        var csvText = decodeFileSmart(reader.result);
+        var rows = parseCSV(csvText);
+        if (rows.length < 2) { showToast('データ行が見つかりませんでした。CSVファイルの中身を確認してください。'); e.target.value=''; return; }
+        var header = rows[0].map(normalizeHeader);
+        function findHeaderIndex(candidates){
+          for (var ci = 0; ci < candidates.length; ci++) {
+            var pos = header.indexOf(candidates[ci]);
+            if (pos !== -1) return pos;
+          }
+          return -1;
+        }
+        var idx = {
+          industry:   findHeaderIndex(['業界']),
+          category:   findHeaderIndex(['業種']),
+          name:       findHeaderIndex(['企業名','会社名']),
+          myPageName: findHeaderIndex(['Myページ名称','マイページ名称','MyPage','MyPage名','マイページ']),
+          myPageUrl:  findHeaderIndex(['MyページURL','マイページURL','URL']),
+          loginId:    findHeaderIndex(['ID','ログインID']),
+          password:   findHeaderIndex(['パスワード','PW']),
+          status:     findHeaderIndex(['ステータス']),
+          deadline:   findHeaderIndex(['締切日','締切']),
+          memo:       findHeaderIndex(['メモ','備考'])
+        };
+        if (idx.name === -1) {
+          showToast('CSVの1行目に「企業名」列が見つかりませんでした。列名を確認してください。');
+          e.target.value = '';
+          return;
+        }
+        var added = 0, skipped = 0;
+        for (var r = 1; r < rows.length; r++) {
+          var row = rows[r];
+          var name = idx.name !== -1 ? (row[idx.name] || '').trim() : '';
+          if (!name) { skipped++; continue; }
+          var statusName = idx.status !== -1 ? (row[idx.status] || '').trim() : '';
+          if (statusName && !statusByName(statusName)) {
+            statuses.push({ name: statusName, color: nextPaletteColor(statuses.length) });
+          }
+          var hasMyPageVal = idx.myPageUrl !== -1 ? (row[idx.myPageUrl] || '').trim() : '';
+          var loginIdVal = idx.loginId !== -1 ? (row[idx.loginId] || '').trim() : '';
+          companies.push({
+            id: uid(),
+            industry: idx.industry !== -1 ? (row[idx.industry] || '').trim() : '',
+            category: idx.category !== -1 ? (row[idx.category] || '').trim() : '',
+            name: name,
+            hasMyPage: !!(hasMyPageVal || loginIdVal || (idx.myPageName !== -1 && (row[idx.myPageName]||'').trim())),
+            myPageName: idx.myPageName !== -1 ? (row[idx.myPageName] || '').trim() : '',
+            myPageUrl: hasMyPageVal,
+            loginId: loginIdVal,
+            password: idx.password !== -1 ? (row[idx.password] || '') : '',
+            status: statusName || (statuses[0] ? statuses[0].name : ''),
+            deadline: idx.deadline !== -1 ? normalizeDate(row[idx.deadline]) : '',
+            memo: idx.memo !== -1 ? (row[idx.memo] || '').trim() : '',
+            createdAt: nowISO(),
+            updatedAt: nowISO()
+          });
+          added++;
+        }
+        saveCompanies(); saveStatuses(); render();
+        if (folderHandle) saveToFolder();
+        showToast(added + ' 件を取り込みました。' + (skipped > 0 ? '（企業名が空欄のため ' + skipped + ' 件をスキップしました）' : ''));
+      } catch(err) {
+        showToast('CSVの読み込みに失敗しました。ファイル形式を確認してください。');
+      }
+      e.target.value = '';
+    };
+    reader.onerror = function(){ showToast('ファイルの読み込みに失敗しました。'); e.target.value=''; };
+    reader.readAsArrayBuffer(file);
+  });
+
+  /* ================= 自動保存メニュー ================= */
+  btnAutoSaveMenu.addEventListener('click', function(e){
+    e.stopPropagation();
+    autoSaveMenu.hidden = !autoSaveMenu.hidden;
+  });
+  document.addEventListener('click', function(){ autoSaveMenu.hidden = true; });
+  autoSaveMenu.addEventListener('click', function(e){
+    e.stopPropagation();
+    if (e.target.closest('button')) autoSaveMenu.hidden = true;
+  });
+
+  /* ================= フォルダ連携操作 ================= */
+  btnFolderSelect.addEventListener('click', function(){
+    rememberFocusBeforeModal();
+    folderWarningOverlay.hidden = false;
+    setTimeout(function(){ $('continueFolderSelect').focus(); }, 30);
+  });
+  $('cancelFolderSelect').addEventListener('click', function(){ folderWarningOverlay.hidden = true; restoreFocusAfterModal(); });
+  $('continueFolderSelect').addEventListener('click', function(){
+    folderWarningOverlay.hidden = true;
+    window.showDirectoryPicker({ mode:'readwrite' }).then(function(handle){
+      folderHandle = handle;
+      folderBaseline = null;
+      folderLastSavedAt = null;
+      folderNeedsPermission = false;
+      return persistFolderLink().then(function(){ return loadLinkedFolder(true); });
+    }).catch(function(error){
+      if (error && error.name !== 'AbortError') setFolderNotice('保存先フォルダを選択できませんでした。');
+    }).finally(function(){ restoreFocusAfterModal(); updateFolderUi(); });
+  });
+  btnFolderSave.addEventListener('click', saveToFolder);
+  btnFolderAccess.addEventListener('click', function(){
+    getFolderPermission(true).then(function(granted){
+      if (!granted) { setFolderNotice('フォルダへのアクセスが許可されなかったため、読み込めませんでした。'); return; }
+      folderNeedsPermission = false;
+      return loadLinkedFolder(false);
+    }).catch(function(){ setFolderNotice('フォルダへのアクセスを確認できませんでした。'); }).finally(function(){ updateFolderUi(); });
+  });
+  btnFolderUnlink.addEventListener('click', function(){
+    clearFolderSetting().then(function(){
+      folderHandle = null; folderBaseline = null; folderLastSavedAt = null;
+      folderNeedsPermission = false;
+      setFolderNotice('フォルダ連携を解除しました。ブラウザ内のデータはそのまま残っています。');
+      updateFolderUi();
+    }).catch(function(){ setFolderNotice('フォルダ連携を解除できませんでした。'); });
+  });
+  $('cancelFolderConflict').addEventListener('click', closeFolderConflict);
+  useFolderData.addEventListener('click', function(){
+    var payload = pendingFolderPayload, fingerprint = pendingFolderFingerprint;
+    closeFolderConflict();
+    if (!payload) return;
+    applyFolderPayload(payload);
+    folderBaseline = fingerprint;
+    folderLastSavedAt = payload.exportedAt || nowISO();
+    persistFolderLink().then(function(){ setFolderNotice('フォルダの内容を読み込みました。'); updateFolderUi(); });
+  });
+  $('useLocalData').addEventListener('click', function(){
+    closeFolderConflict();
+    setFolderNotice('ブラウザ内の内容を維持しています。「💾 フォルダに保存」でフォルダへ反映できます。');
+    updateFolderUi();
+  });
+
+  /* ================= 初期化 ================= */
+  loadData();
+  rebuildStatusMap();
+  render();
+  initializeFolderLink();
+})();
+</script>
+</body>
+</html>
